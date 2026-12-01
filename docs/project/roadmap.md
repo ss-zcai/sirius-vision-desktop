@@ -73,7 +73,8 @@ pictures and Sirius IV, and controllers.
 ## Since 1.0.15, not yet packed
 
 - **Sirius IV opens a large folder visibly**: the last folder's pictures
-  go at once, and a bar on the list says how far the new one has got -
+  go at once, and a ring in the middle of the list says how far the new
+  one has got -
   folder 3 of 12, then reading 4,000 of 12,000 pictures.
 
 ---

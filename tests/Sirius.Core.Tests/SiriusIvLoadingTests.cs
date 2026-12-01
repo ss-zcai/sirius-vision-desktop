@@ -159,6 +159,50 @@ public sealed class SiriusIvLoadingTests : IDisposable
         });
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_ring_fills_clockwise_from_the_top(bool indeterminate)
+    {
+        WpfTestHost.OnStaThread(() =>
+        {
+            var ring = new Sirius.UI.Controls.RingProgress
+            {
+                Width = 64,
+                Height = 64,
+                Thickness = 6,
+                Value = 50,
+                IsIndeterminate = indeterminate,
+                Foreground = System.Windows.Media.Brushes.Red,
+                Track = System.Windows.Media.Brushes.Blue,
+            };
+
+            ring.Measure(new System.Windows.Size(64, 64));
+            ring.Arrange(new System.Windows.Rect(0, 0, 64, 64));
+
+            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(64, 64, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            bitmap.Render(ring);
+            var pixels = new byte[64 * 64 * 4];
+            bitmap.CopyPixels(pixels, 64 * 4, 0);
+
+            (byte Blue, byte Red) At(double degrees)
+            {
+                // On the ring's middle line, clockwise from the top.
+                var x = (int)Math.Round(32 + (29 * Math.Sin(degrees * Math.PI / 180)));
+                var y = (int)Math.Round(32 - (29 * Math.Cos(degrees * Math.PI / 180)));
+                var i = ((y * 64) + x) * 4;
+                return (pixels[i], pixels[i + 2]);
+            }
+
+            // Half full: the right side filled, the left the track. Not yet
+            // known: a quarter, from the top - turning, when on screen.
+            var filled = indeterminate ? 45.0 : 90.0;
+            Assert.True(At(filled).Red > 200 && At(filled).Blue < 50, $"at {filled}°: {At(filled)}");
+            Assert.True(At(270).Blue > 200 && At(270).Red < 50, $"at 270°: {At(270)}");
+            Assert.True(At(indeterminate ? 135 : 225).Blue > 200);
+        });
+    }
+
     [Fact]
     public void Refreshing_keeps_the_list_while_it_reads()
     {

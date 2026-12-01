@@ -521,21 +521,6 @@
                                     </Grid>
                                 </DockPanel>
 
-                                <!-- A folder being read: how far, on the list, until it is listed. -->
-                                <StackPanel DockPanel.Dock="Top"
-                                            Margin="2,2,2,8"
-                                            Visibility="{Binding IsLoadingShown, Converter={StaticResource BoolToVisibility}}">
-                                    <ProgressBar Minimum="0"
-                                                 Maximum="100"
-                                                 Value="{Binding LoadingPercent, Mode=OneWay}"
-                                                 IsIndeterminate="{Binding LoadingIsIndeterminate, Mode=OneWay}" />
-                                    <TextBlock Text="{Binding LoadingText}"
-                                               FontSize="11"
-                                               Margin="0,4,0,0"
-                                               TextTrimming="CharacterEllipsis"
-                                               Foreground="{StaticResource Text.Secondary}" />
-                                </StackPanel>
-
                                 <TextBlock DockPanel.Dock="Top"
                                            Text="{Binding SortProgress}"
                                            FontSize="11"
@@ -659,6 +644,31 @@
                                             </DataTemplate>
                                         </ListBox.ItemTemplate>
                                     </ListBox>
+
+                                    <!-- A folder being read: how far, in the middle of the list, until it is listed. -->
+                                    <Border HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            Padding="18,16"
+                                            CornerRadius="6"
+                                            Background="#E61E1F23"
+                                            Visibility="{Binding IsLoadingShown, Converter={StaticResource BoolToVisibility}}">
+                                        <StackPanel>
+                                            <controls:RingProgress Width="64"
+                                                                   Height="64"
+                                                                   Thickness="6"
+                                                                   Foreground="{StaticResource Accent}"
+                                                                   TextBrush="{StaticResource Text.Primary}"
+                                                                   Value="{Binding LoadingPercent, Mode=OneWay}"
+                                                                   IsIndeterminate="{Binding LoadingIsIndeterminate, Mode=OneWay}" />
+                                            <TextBlock Text="{Binding LoadingText}"
+                                                       FontSize="11"
+                                                       Margin="0,10,0,0"
+                                                       MaxWidth="220"
+                                                       TextAlignment="Center"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{StaticResource Text.Secondary}" />
+                                        </StackPanel>
+                                    </Border>
                                 </Grid>
                             </DockPanel>
                         </avalonDock:LayoutAnchorable>
