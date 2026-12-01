@@ -521,6 +521,21 @@
                                     </Grid>
                                 </DockPanel>
 
+                                <!-- A folder being read: how far, on the list, until it is listed. -->
+                                <StackPanel DockPanel.Dock="Top"
+                                            Margin="2,2,2,8"
+                                            Visibility="{Binding IsLoadingShown, Converter={StaticResource BoolToVisibility}}">
+                                    <ProgressBar Minimum="0"
+                                                 Maximum="100"
+                                                 Value="{Binding LoadingPercent, Mode=OneWay}"
+                                                 IsIndeterminate="{Binding LoadingIsIndeterminate, Mode=OneWay}" />
+                                    <TextBlock Text="{Binding LoadingText}"
+                                               FontSize="11"
+                                               Margin="0,4,0,0"
+                                               TextTrimming="CharacterEllipsis"
+                                               Foreground="{StaticResource Text.Secondary}" />
+                                </StackPanel>
+
                                 <TextBlock DockPanel.Dock="Top"
                                            Text="{Binding SortProgress}"
                                            FontSize="11"

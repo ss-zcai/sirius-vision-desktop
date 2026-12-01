@@ -102,7 +102,11 @@ public partial class ViewerWindow : Window
     {
         var start = StartWith ?? _model.LastFolder;
 
-        if (start is not null && (Directory.Exists(start) || File.Exists(start)))
+        // Already open - the model given a folder before the window - is not read again.
+        var open = start is not null && _model.Folder is { } folder &&
+                   string.Equals(Path.GetFullPath(start), folder, StringComparison.OrdinalIgnoreCase);
+
+        if (!open && start is not null && (Directory.Exists(start) || File.Exists(start)))
             await _model.OpenAsync(start);
 
         FileList.Focus();

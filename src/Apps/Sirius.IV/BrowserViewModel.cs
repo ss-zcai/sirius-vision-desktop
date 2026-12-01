@@ -186,7 +186,14 @@ public sealed class BrowserViewModel : ObservableObject
     public bool IsBusy
     {
         get => _busy;
-        private set => SetProperty(ref _busy, value);
+        private set
+        {
+            if (SetProperty(ref _busy, value))
+            {
+                OnPropertyChanged(nameof(IsEmpty));
+                OnPropertyChanged(nameof(CountText));
+            }
+        }
     }
 
     /// <summary>Why the folder could not be read, or null.</summary>
@@ -228,8 +235,29 @@ public sealed class BrowserViewModel : ObservableObject
         LastFolder = folder;
         SaveSettings();
 
+        // Another folder: the last one's pictures go at once, rather than
+        // staying on screen while a large folder is read.
+        ClearList();
+
         await ListAsync(picture is null ? null : [picture]).ConfigureAwait(true);
         return true;
+    }
+
+    /// <summary>The list and the viewers emptied, for a folder about to be read.</summary>
+    private void ClearList()
+    {
+        ImageFileItem.ForgetPendingReads();
+        _all = [];
+        _setCount = 0;
+        _largestSet = 0;
+        Files.ReplaceAll([]);
+
+        OnPropertyChanged(nameof(CountText));
+        OnPropertyChanged(nameof(IsEmpty));
+        OnPropertyChanged(nameof(EmptyText));
+
+        Choose([]);
+        ChooseRequested?.Invoke(this, []);
     }
 
     /// <summary>Reads the folder again - pictures a station has saved since - keeping what was chosen.</summary>
@@ -241,43 +269,65 @@ public sealed class BrowserViewModel : ObservableObject
         if (_folder is not { } folder)
             return;
 
+        // A listing still running - another folder, opened before - is not wanted now.
+        _listingCancel?.Cancel();
+        var cancel = new CancellationTokenSource();
+        _listingCancel = cancel;
+
         var listing = ++_listing;
-        IsBusy = true;
         Problem = null;
+        Loading = new ListingProgress(0, 0, 0, 0);
+        IsBusy = true;
+        _ = RevealLoadingAsync(listing);
+
+        // Reported on this thread; one from a listing no longer wanted, or
+        // arriving after its end, is let go.
+        var progress = new Progress<ListingProgress>(report =>
+        {
+            if (listing == _listing && _busy)
+                Loading = report;
+        });
 
         List<ImageFileItem> found;
 
         try
         {
             var subfolders = _includeSubfolders;
-            found = await Task.Run(() => List(folder, subfolders)).ConfigureAwait(true);
+            found = await Task.Run(() => List(folder, subfolders, progress, cancel.Token)).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             found = [];
             Problem = $"{folder} could not be read: {ex.Message}";
         }
-        finally
-        {
-            if (listing == _listing)
-                IsBusy = false;
-        }
 
         // A later listing - another folder opened meanwhile - wins.
         if (listing != _listing)
             return;
 
-        // Sizes still to read for the old list's pictures are not wanted now.
-        ImageFileItem.ForgetPendingReads();
+        try
+        {
+            // Sizes still to read for the old list's pictures are not wanted now.
+            ImageFileItem.ForgetPendingReads();
 
-        // Measured and not saved: still measured, though the list is new.
-        foreach (var item in found)
-            item.IsModified = _unsaved.ContainsKey(item.Path);
+            // Measured and not saved: still measured, though the list is new.
+            foreach (var item in found)
+                item.IsModified = _unsaved.ContainsKey(item.Path);
 
-        _all = found;
-        RefreshFilterChoices();
-        ApplyFilter(keep);
-        FitLayoutToSets();
+            _all = found;
+            RefreshFilterChoices();
+            ApplyFilter(keep);
+            FitLayoutToSets();
+        }
+        finally
+        {
+            IsBusy = false;
+            IsLoadingShown = false;
+        }
 
         // Sorted by dimensions: shown at once, in order once every size is read.
         if (_sort == FileSort.Dimensions)
@@ -290,23 +340,138 @@ public sealed class BrowserViewModel : ObservableObject
     /// they were taken. A sub-folder's pictures are kept together, as the
     /// list groups them under its name.
     /// </summary>
-    internal static List<ImageFileItem> List(string folder, bool subfolders)
+    internal static List<ImageFileItem> List(
+        string folder,
+        bool subfolders,
+        IProgress<ListingProgress>? progress = null,
+        CancellationToken cancel = default)
     {
         var options = new EnumerationOptions
         {
-            RecurseSubdirectories = subfolders,
             IgnoreInaccessible = true,
             AttributesToSkip = FileAttributes.Hidden | FileAttributes.System,
         };
 
-        // The listing carries each file's size and time: no file is opened here.
-        return new DirectoryInfo(folder).EnumerateFiles("*", options)
-            .Where(file => Extensions.Contains(file.Extension) && !file.Name.Contains(".saving.", StringComparison.OrdinalIgnoreCase))
-            .Select(file => new ImageFileItem(file.FullName, folder, file.Length, file.LastWriteTime))
+        // At most every 50 ms: a progress bar needs no more, and tens of
+        // thousands of reports would queue up behind each other.
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var next = 0L;
+
+        void Report(ListingProgress now, bool always = false)
+        {
+            if (progress is null || (!always && clock.ElapsedMilliseconds < next))
+                return;
+
+            next = clock.ElapsedMilliseconds + 50;
+            progress.Report(now);
+        }
+
+        // The folders first - a station's days - so the listing can say how far through it is.
+        List<string> folders = [folder];
+
+        if (subfolders)
+        {
+            folders.AddRange(Directory.EnumerateDirectories(folder, "*", new EnumerationOptions
+            {
+                RecurseSubdirectories = true,
+                IgnoreInaccessible = true,
+                AttributesToSkip = FileAttributes.Hidden | FileAttributes.System,
+            }));
+        }
+
+        // The listing carries each file's size and time: no picture is opened here.
+        var files = new List<FileInfo>();
+
+        for (var done = 0; done < folders.Count; done++)
+        {
+            try
+            {
+                foreach (var file in new DirectoryInfo(folders[done]).EnumerateFiles("*", options))
+                {
+                    cancel.ThrowIfCancellationRequested();
+
+                    if (Extensions.Contains(file.Extension) && !file.Name.Contains(".saving.", StringComparison.OrdinalIgnoreCase))
+                    {
+                        files.Add(file);
+                        Report(new ListingProgress(done, folders.Count, files.Count, 0));
+                    }
+                }
+            }
+            catch (Exception ex) when (done > 0 && ex is IOException or UnauthorizedAccessException)
+            {
+                // A sub-folder that cannot be read - or has gone since - is passed over, as
+                // before; the folder opened itself says why it cannot be.
+            }
+
+            Report(new ListingProgress(done + 1, folders.Count, files.Count, 0));
+        }
+
+        Report(new ListingProgress(folders.Count, folders.Count, files.Count, 0), always: true);
+
+        // Each picture's result, from its name - or, for an earlier viewer's
+        // picture, from the file beside it, which is what can take a while.
+        var items = new List<ImageFileItem>(files.Count);
+
+        foreach (var file in files)
+        {
+            cancel.ThrowIfCancellationRequested();
+            items.Add(new ImageFileItem(file.FullName, folder, file.Length, file.LastWriteTime));
+            Report(new ListingProgress(folders.Count, folders.Count, files.Count, items.Count));
+        }
+
+        Report(new ListingProgress(folders.Count, folders.Count, files.Count, items.Count), always: true);
+
+        return items
             .OrderBy(item => item.Subfolder is null)
             .ThenBy(item => item.Subfolder, StringComparer.OrdinalIgnoreCase)
             .ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
+    }
+
+    // ---- reading a folder: how far it has got ----------------------------------------
+
+    private CancellationTokenSource? _listingCancel;
+    private ListingProgress _loading;
+    private bool _loadingShown;
+
+    /// <summary>How far the folder's listing has got.</summary>
+    internal ListingProgress Loading
+    {
+        get => _loading;
+        private set
+        {
+            _loading = value;
+            OnPropertyChanged(nameof(LoadingPercent));
+            OnPropertyChanged(nameof(LoadingIsIndeterminate));
+            OnPropertyChanged(nameof(LoadingText));
+        }
+    }
+
+    /// <summary>0-100, for the list's progress bar.</summary>
+    public double LoadingPercent => _loading.Percent ?? 0;
+
+    /// <summary>Not yet known how far: the bar runs to and fro.</summary>
+    public bool LoadingIsIndeterminate => _loading.Percent is null;
+
+    /// <summary>"Folder 3 of 12 · 4,210 pictures found", under the bar.</summary>
+    public string LoadingText => _loading.Text;
+
+    /// <summary>
+    /// The progress bar on the list: shown once a listing has taken a
+    /// quarter of a second, so a small folder opens without it flickering.
+    /// </summary>
+    public bool IsLoadingShown
+    {
+        get => _loadingShown;
+        private set => SetProperty(ref _loadingShown, value);
+    }
+
+    private async Task RevealLoadingAsync(int listing)
+    {
+        await Task.Delay(250).ConfigureAwait(true);
+
+        if (listing == _listing && _busy)
+            IsLoadingShown = true;
     }
 
     // ---- the list --------------------------------------------------------------
@@ -606,6 +771,10 @@ public sealed class BrowserViewModel : ObservableObject
         {
             if (!HasFolder)
                 return string.Empty;
+
+            // A folder just opened, still being read: not "0 pictures".
+            if (_busy && _all.Count == 0)
+                return "Opening the folder…";
 
             var failed = _all.Count(item => item.Failed);
             var size = _all.Count == 0 ? string.Empty : " · " + ImageFileItem.FormatSize(_all.Sum(item => item.Size));
@@ -1653,6 +1822,32 @@ public sealed record Choice(string Label, object Value)
         Enum.GetValues<T>().Select(value => new Choice(Sirius.Core.Nodes.TypeNames.OptionName(value), value)).ToArray();
 
     public override string ToString() => Label;
+}
+
+/// <summary>
+/// How far a folder's listing has got: its folders looked through - the
+/// first half of the bar - then its pictures' results read from their
+/// names, or from an earlier viewer's file beside them - the second.
+/// </summary>
+/// <param name="FoldersDone">Folders looked through.</param>
+/// <param name="Folders">Folders to look through; 0 while they are still being found.</param>
+/// <param name="Found">Pictures found so far.</param>
+/// <param name="Read">Pictures read; 0 until every folder is looked through.</param>
+internal readonly record struct ListingProgress(int FoldersDone, int Folders, int Found, int Read)
+{
+    private bool Reading => Folders > 0 && FoldersDone >= Folders;
+
+    /// <summary>0-100; null while not yet known - the folders still being found, or one folder alone.</summary>
+    public double? Percent =>
+        Reading ? 50 + (Found == 0 ? 50 : 50.0 * Read / Found)
+        : Folders > 1 ? 50.0 * FoldersDone / Folders
+        : null;
+
+    public string Text =>
+        Reading ? $"Reading {Read:N0} of {Found:N0} picture{(Found == 1 ? string.Empty : "s")}"
+        : Folders > 1 ? $"Folder {Math.Min(FoldersDone + 1, Folders):N0} of {Folders:N0} · {Found:N0} picture{(Found == 1 ? string.Empty : "s")} found"
+        : Found > 0 ? $"{Found:N0} picture{(Found == 1 ? string.Empty : "s")} found"
+        : "Opening the folder…";
 }
 
 /// <summary>

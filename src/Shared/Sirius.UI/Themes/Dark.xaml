@@ -1186,15 +1186,35 @@
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Template">
             <Setter.Value>
+                <!--
+                    Not yet known how far (IsIndeterminate): a short piece runs
+                    along the track instead - WPF moves PART_GlowRect across
+                    the indicator, which then spans the whole track.
+                -->
                 <ControlTemplate TargetType="ProgressBar">
                     <Grid>
                         <Border CornerRadius="3" Background="{TemplateBinding Background}" />
                         <Border x:Name="PART_Track" />
                         <Border x:Name="PART_Indicator"
-                                CornerRadius="3"
                                 HorizontalAlignment="Left"
-                                Background="{TemplateBinding Foreground}" />
+                                ClipToBounds="True">
+                            <Grid>
+                                <Border x:Name="Fill" CornerRadius="3" Background="{TemplateBinding Foreground}" />
+                                <Border x:Name="PART_GlowRect"
+                                        Width="60"
+                                        CornerRadius="3"
+                                        HorizontalAlignment="Left"
+                                        Background="{TemplateBinding Foreground}"
+                                        Visibility="Collapsed" />
+                            </Grid>
+                        </Border>
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsIndeterminate" Value="True">
+                            <Setter TargetName="Fill" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="PART_GlowRect" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
