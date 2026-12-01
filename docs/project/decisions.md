@@ -4061,12 +4061,23 @@ testing, benchmarking, tuning and image saving. It does not; designed in
   are finalised and other steps can follow.
 - **Starting a batch zeroes the counts**, most of the time. After a power
   cut or a recovery, **Batch Continue** carries one on from the middle.
-- **Pictures by station and batch.**
+- **Pictures by station, day and batch**: `Images\<station>\<day>\<batch>`.
 - **Settings should not change during a batch**, but every change is
   logged with when and who.
 - **Reports**, and the like, are options for later.
 
+The open questions, answered the same day:
+
+- **The batch is the project's**, shared by all its stations; nothing
+  else has been seen to need one per station or controller.
+- **No counts running on over batches** - shift or lifetime - for now.
+- **A Start with a number already used** is the PLC's logic, or a lazy
+  Lot Continue. Proposed: Start with the open batch's number continues
+  it; with an ended batch's number, a new run of that number.
+- **A product type is line settings**, mostly; a product needing other
+  vision handles it inside the recipe. Proposed: the product type given
+  to each station as a value, as Part ID is, for a recipe to choose by.
+
 Proposed with it, for review: the batch as controller workflow steps
 (Start, Continue and End Batch) and screen buttons; a batch record kept
-on disk beside the counts; product types as named sets of line settings;
-`"batch"` in each `.sann`.
+on disk beside the counts; `"batch"` in each `.sann`.

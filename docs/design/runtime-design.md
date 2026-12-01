@@ -1001,7 +1001,8 @@ apart quietly.
 
 ## 16. Batches (lots)
 
-Discussed 1 December 2026. **No code yet.** Backlog F34, decision 102.
+Discussed 1 December 2026; the open questions answered the same day.
+**No code yet.** Backlog F34, decision 102.
 
 ### 16.1 Why
 
@@ -1024,7 +1025,7 @@ system's annotation files did carry a batch in their `meta`.
 |---|---|
 | Number | the batch or lot number - from the PLC, typed on a screen, or made up when neither gives one |
 | Product type | what is being made, which chooses the settings it runs with (16.4) |
-| Stations | the stations it covers - usually several, sharing one batch |
+| Stations | the project's stations, sharing it |
 | Started, ended | when, and by what: the PLC, or a person on a screen and who |
 | Continued | each time it was carried on after a stop - a power cut, a recovery |
 | Counts and timing | per station and per controller, as the counts now, for this batch alone |
@@ -1033,6 +1034,11 @@ system's annotation files did carry a batch in their `meta`.
 
 Kept as a file of its own, written whole and moved into place as the
 counts are, and finished at the batch's end.
+
+**Agreed: the batch is the project's.** One batch open at a time, shared
+by every station in the project; nothing yet calls for a batch per
+station or per controller. Whichever controller's workflow - or screen -
+starts it, every station works in it.
 
 ### 16.3 Starting, continuing and ending
 
@@ -1067,6 +1073,15 @@ PLC signal, and Gather reads its values:
 - Starting a batch while one is open ends the open one first, recorded
   as ended by the new start.
 
+**Agreed: a Start with a number already used is the PLC's logic.** The
+PLC says Start or Continue, and Sirius does what it is told. A PLC may
+also be designed lazily, carrying a lot on by sending Start again with
+the same number. **Proposed** for that case: a Start whose number is the
+batch still open - interrupted or not - continues it, as Continue would;
+a Start with the number of a batch already ended begins a new one, its
+record kept beside the old as a second run of that number. A project
+option if a line ever needs otherwise.
+
 ### 16.4 Settings for the product type
 
 **Agreed:** settings are loaded by product type at the start, and should
@@ -1075,10 +1090,14 @@ logged**.
 
 **Proposed:**
 
-- **A product type** is a named set of line settings - the values the
-  project lets the line change - and, later, the recipe each station
-  runs (section 9's recipe change by product code is the same idea).
-  Kept in the project, edited in Builder.
+- **Agreed: a product type is a named set of line settings** - the
+  values the project lets the line change. Kept in the project, edited
+  in Builder.
+- **Agreed: a product that needs a different recipe is dealt with inside
+  the recipe**, not by swapping recipes. **Proposed:** the batch's
+  product type is given to each station as a value - as Part ID is - so a
+  recipe can choose by it. Section 9's recipe change by product code
+  stays a later option.
 - **During a batch**, a setting can still be changed, at the user level
   the project allows; each change is added to the batch's **Changes**
   with from, to, who and when. Line settings today keep only the latest
@@ -1087,15 +1106,15 @@ logged**.
 
 ### 16.5 Pictures
 
-**Agreed: by station and batch.** A station's pictures go in
-`Images\<station>\<batch>\`, in place of the day folder, while a batch
-is open; with no batch, day folders as now. Each `.sann` carries
-`"batch"` beside `part`.
+**Agreed: by station, day and batch.** A station's pictures go in
+`Images\<station>\<day>\<batch>\` while a batch is open; with no batch,
+`Images\<station>\<day>\` as now. A batch that runs past midnight
+carries on in the next day's folder, under the same batch name. Each
+`.sann` carries `"batch"` beside `part`.
 
-**Proposed:** Keep for and the disk quota (decision 87) count a batch
-folder by its newest picture, so a batch that ran across midnight goes
-whole. Sirius IV shows a folder per batch as it does a day, and lists
-the batch in its Annotations panel.
+Keep for and the disk quota (decision 87) work by day as they do now.
+**Proposed:** Sirius IV groups a day's pictures by batch, as it groups a
+folder's by day, and lists the batch in its Annotations panel.
 
 ### 16.6 Later
 
@@ -1110,12 +1129,12 @@ the batch in its Annotations panel.
 - The batch record **uploaded** with the results, when records and upload
   are designed (section 8).
 
-### 16.7 Open
+### 16.7 Answered (1 December 2026)
 
-1. **Which stations share a batch** - left open on purpose: designed in
-   Builder together with the PLC program. Usually several stations share
-   one; rarely one each. Is the batch the project's, or a controller's?
-2. **Counts kept beside a batch's**: when a batch zeroes them, does
-   anything run on over batches - a shift, a lifetime total?
-3. **A Start with a number already used** - a new batch, or Continue?
-4. **What a product type holds** - line settings only, or recipes too.
+1. **Who shares a batch:** the project - every station in it (16.2).
+2. **Counts running on over batches** - a shift, a lifetime total: not
+   for now, for simplicity.
+3. **A Start with a number already used:** the PLC's logic, or a lazy
+   Lot Continue (16.3).
+4. **What a product type holds:** line settings, mostly; a product that
+   needs a different recipe is handled inside the recipe (16.4).

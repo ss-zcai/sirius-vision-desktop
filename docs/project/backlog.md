@@ -271,10 +271,11 @@ from you before they start.
   by the PLC through the controller's workflow, or from a screen; the
   batch number read and the product type's settings loaded; counts of
   its own, zeroed at the start and carried on by Batch Continue;
-  pictures in `<station>\<batch>`; every setting changed during it
-  logged with who and when; its statistics finalised at the end. Open:
-  which stations share a batch (with Builder and the PLC program), what a
-  product type holds. Reports, and test and benchmark batches, later.
+  one batch for the whole project, shared by its stations; pictures in
+  `<station>\<day>\<batch>`; every setting changed during it logged with
+  who and when; its statistics finalised at the end. A product type is a
+  named set of line settings, given to the recipe as a value. Reports,
+  and test and benchmark batches, later.
 
 ### Parts, shots and throughput
 
