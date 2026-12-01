@@ -2,15 +2,22 @@
 
 What is left to do, in a proposed order, for review. `roadmap.md` says
 where the product stands; this says what could come next. Updated
-28 November 2026.
+1 December 2026.
 
-**Since the last update** (28 November):
+**Since the last update** (30 November - 1 December):
+
+- **Sirius IV** says how far a large folder has got: the list empties at
+  once and a ring in its middle fills as the folder is read.
+- **F34, batches** designed (decision 102, `runtime-design.md` section
+  16): started by the PLC, shared by stations, pictures by batch.
+
+**Before that** (28 November):
 
 - **1.0.15 packed**: several shots per part (F26a), result codes (F33),
   the **Ridge Filter** for scratches (decision 101). Builder 1.0.5,
   Sirius IV 1.0.6; the PLC kit packed again.
 
-**Before that** (25-27 November):
+**Earlier** (25-27 November):
 
 - **Sirius IV 1.0.5** packed with an installer (decision 98) for the
   team's trial, needing a **licence code** per PC - a trial of some days
@@ -20,7 +27,7 @@ where the product stands; this says what could come next. Updated
   result on the screens, pictures named and saved by it, IV's filter. The
   REVIEW cycle is the PLC's, so dropped.
 
-**Earlier** (18-24 November):
+**Earlier still** (18-24 November):
 
 - **1.0.14 packed** (23 November): the part and its counts (F25, F4),
   user levels, cameras in the project (F29, two slices), a controller on
@@ -258,6 +265,16 @@ from you before they start.
     right-click, each picture's `.sann` going with it, the folder dialog
     opening in the last folder used. The viewers' arrangement remembered, and
     measuring in mm, only if asked.
+
+- **F34. Batches** (L) - designed 1 December 2026 (decision 102,
+  `runtime-design.md` section 16): a batch started, continued and ended
+  by the PLC through the controller's workflow, or from a screen; the
+  batch number read and the product type's settings loaded; counts of
+  its own, zeroed at the start and carried on by Batch Continue;
+  pictures in `<station>\<batch>`; every setting changed during it
+  logged with who and when; its statistics finalised at the end. Open:
+  which stations share a batch (with Builder and the PLC program), what a
+  product type holds. Reports, and test and benchmark batches, later.
 
 ### Parts, shots and throughput
 

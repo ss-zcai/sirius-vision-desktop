@@ -11,7 +11,7 @@ is mine to argue for, **Open** where it needs an answer from you.
 **Start with section 0**, the MVP agreed on 8 November. Sections 1-13 are
 the longer view it must not close doors on; section 14 (17 November) is
 parts of several pictures, and speed; section 15, cameras as a unit of
-the project.
+the project; section 16 (1 December), batches.
 
 **Three programs (decision 71, 9 November 2026).** What section 0 first
 put in Studio is now apart from it:
@@ -996,3 +996,126 @@ apart quietly.
 3. Exposure: the machine's, with As the recipe to fall back on - agreed?
 4. Identity: serial with Replace…, or do service engineers already name
    cameras?
+
+---
+
+## 16. Batches (lots)
+
+Discussed 1 December 2026. **No code yet.** Backlog F34, decision 102.
+
+### 16.1 Why
+
+A line makes parts in **batches** - a lot, a work order - and wants to
+know how each one went: its counts, its pictures, who changed what while
+it ran. Testing, benchmarking and tuning want the same: a named run of a
+recipe with its own results, to set against another.
+
+Today nothing is a batch. A station's counts and timing run on until
+someone presses **Reset Counts**, and nothing records the period that
+ended; the inspection number starts again when the program starts;
+pictures are kept in day folders; a `.sann` has no batch. The earlier
+system's annotation files did carry a batch in their `meta`.
+
+### 16.2 What a batch is
+
+**Proposed: a batch record.**
+
+| Field | |
+|---|---|
+| Number | the batch or lot number - from the PLC, typed on a screen, or made up when neither gives one |
+| Product type | what is being made, which chooses the settings it runs with (16.4) |
+| Stations | the stations it covers - usually several, sharing one batch |
+| Started, ended | when, and by what: the PLC, or a person on a screen and who |
+| Continued | each time it was carried on after a stop - a power cut, a recovery |
+| Counts and timing | per station and per controller, as the counts now, for this batch alone |
+| Changes | every setting changed while it ran: which, from, to, who, when |
+| Settings | the recipes and line settings it started with |
+
+Kept as a file of its own, written whole and moved into place as the
+counts are, and finished at the batch's end.
+
+### 16.3 Starting, continuing and ending
+
+**Agreed:**
+
+- **Normally the PLC starts it.** A trigger the PLC program is designed
+  with starts a batch; the batch number is then read, and the product
+  type's settings loaded. A batch can also be started from a screen, if
+  the project is designed so.
+- **Starting a batch zeroes its counts**, most of the time.
+- **Batch Continue**: after a power cut or a recovery, a batch is carried
+  on from the middle - its counts where they were, not zeroed. The PLC
+  says so with a Continue signal.
+- **At the end**, the batch's statistics are finalised, and other steps
+  can be taken.
+
+**Proposed: built from the controller's workflow**, as the part is
+(decisions 74-76, 83). A controller's events already run a workflow on a
+PLC signal, and Gather reads its values:
+
+- **Start Batch**, **Continue Batch** and **End Batch** are workflow
+  steps. Start takes the batch number and product type from what Gather
+  read (a value called Batch, Lot or Batch Number, as Part ID is found);
+  Continue takes the number and finds the open batch's record; End
+  finishes the record and fires **Ended**, for the steps after - totals
+  written to the PLC, an export.
+- **On a screen**: Start Batch and End Batch as button actions, behind a
+  user level, with a popup asking the number and product type.
+- **After a restart** the batch open at the power cut is still open: its
+  record and counts are on disk. Until Continue or a new Start arrives,
+  Edge shows it as interrupted, rather than guessing.
+- Starting a batch while one is open ends the open one first, recorded
+  as ended by the new start.
+
+### 16.4 Settings for the product type
+
+**Agreed:** settings are loaded by product type at the start, and should
+not change during a batch - but when they do, **when and who are
+logged**.
+
+**Proposed:**
+
+- **A product type** is a named set of line settings - the values the
+  project lets the line change - and, later, the recipe each station
+  runs (section 9's recipe change by product code is the same idea).
+  Kept in the project, edited in Builder.
+- **During a batch**, a setting can still be changed, at the user level
+  the project allows; each change is added to the batch's **Changes**
+  with from, to, who and when. Line settings today keep only the latest
+  change of each.
+- **Whether a batch locks settings** - a project option, Off by default.
+
+### 16.5 Pictures
+
+**Agreed: by station and batch.** A station's pictures go in
+`Images\<station>\<batch>\`, in place of the day folder, while a batch
+is open; with no batch, day folders as now. Each `.sann` carries
+`"batch"` beside `part`.
+
+**Proposed:** Keep for and the disk quota (decision 87) count a batch
+folder by its newest picture, so a batch that ran across midnight goes
+whole. Sirius IV shows a folder per batch as it does a day, and lists
+the batch in its Annotations panel.
+
+### 16.6 Later
+
+**Agreed: options, as features later.**
+
+- A **report** at the batch's end - CSV, PDF, or opened in Sirius IV or
+  Data Insight.
+- **Test, benchmark and tuning batches** - Run Folder and `sirius-run`
+  given a batch name, their records kept, and two set side by side:
+  recipe A against B, this release against the last, one set of settings
+  against another.
+- The batch record **uploaded** with the results, when records and upload
+  are designed (section 8).
+
+### 16.7 Open
+
+1. **Which stations share a batch** - left open on purpose: designed in
+   Builder together with the PLC program. Usually several stations share
+   one; rarely one each. Is the batch the project's, or a controller's?
+2. **Counts kept beside a batch's**: when a batch zeroes them, does
+   anything run on over batches - a shift, a lifetime total?
+3. **A Start with a number already used** - a new batch, or Continue?
+4. **What a product type holds** - line settings only, or recipes too.

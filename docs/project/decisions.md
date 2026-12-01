@@ -4045,3 +4045,28 @@ short. Lowering the threshold lets the dust in first.
   the scratches as long as or longer than Adaptive Threshold did and
   dropped most of the speckle, but the faintest stretches still part.
   Joining along the direction it finds is the next step if needed.
+
+## 102. Batches: started by the PLC, shared by stations, pictures by batch (F34)
+
+1 December 2026. Asked whether a batch or lot exists - for production,
+testing, benchmarking, tuning and image saving. It does not; designed in
+`runtime-design.md` section 16, no code yet. The user's answers:
+
+- **Which stations share a batch is left open**, to be designed with
+  Builder and the PLC program. Normally several stations share one, not
+  one per station.
+- **Normally the PLC starts a batch** - a trigger designed for it, then
+  the batch number read and the product type's settings loaded. A screen
+  can start one if the project is designed so. At the end, statistics
+  are finalised and other steps can follow.
+- **Starting a batch zeroes the counts**, most of the time. After a power
+  cut or a recovery, **Batch Continue** carries one on from the middle.
+- **Pictures by station and batch.**
+- **Settings should not change during a batch**, but every change is
+  logged with when and who.
+- **Reports**, and the like, are options for later.
+
+Proposed with it, for review: the batch as controller workflow steps
+(Start, Continue and End Batch) and screen buttons; a batch record kept
+on disk beside the counts; product types as named sets of line settings;
+`"batch"` in each `.sann`.
