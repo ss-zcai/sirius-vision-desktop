@@ -4072,10 +4072,10 @@ The open questions, answered the same day:
   else has been seen to need one per station or controller.
 - **No counts running on over batches** - shift or lifetime - for now.
 - **A Start with a number already used** is the PLC's logic, or a lazy
-  Lot Continue. Proposed: Start with the open batch's number continues
+  Lot Continue. Agreed: Start with the open batch's number continues
   it; with an ended batch's number, a new run of that number.
 - **A product type is line settings**, mostly; a product needing other
-  vision handles it inside the recipe. Proposed: the product type given
+  vision handles it inside the recipe. Agreed: the product type given
   to each station as a value, as Part ID is, for a recipe to choose by.
 
 Proposed with it, for review: the batch as controller workflow steps

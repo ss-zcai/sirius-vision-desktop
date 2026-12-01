@@ -1076,7 +1076,7 @@ PLC signal, and Gather reads its values:
 **Agreed: a Start with a number already used is the PLC's logic.** The
 PLC says Start or Continue, and Sirius does what it is told. A PLC may
 also be designed lazily, carrying a lot on by sending Start again with
-the same number. **Proposed** for that case: a Start whose number is the
+the same number. **Agreed** for that case: a Start whose number is the
 batch still open - interrupted or not - continues it, as Continue would;
 a Start with the number of a batch already ended begins a new one, its
 record kept beside the old as a second run of that number. A project
@@ -1094,7 +1094,7 @@ logged**.
   values the project lets the line change. Kept in the project, edited
   in Builder.
 - **Agreed: a product that needs a different recipe is dealt with inside
-  the recipe**, not by swapping recipes. **Proposed:** the batch's
+  the recipe**, not by swapping recipes. **Agreed:** the batch's
   product type is given to each station as a value - as Part ID is - so a
   recipe can choose by it. Section 9's recipe change by product code
   stays a later option.
