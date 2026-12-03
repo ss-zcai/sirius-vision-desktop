@@ -34,30 +34,7 @@ public sealed class AnnotationsViewModel : ObservableObject
         };
 
         owner.LayersChanged += (_, _) => Refresh();
-
-        // Every viewer's layers are in the dropdown, so any viewer's new picture changes it.
-        foreach (var tile in owner.Tiles)
-            tile.PropertyChanged += OnAnyTileChanged;
-
-        owner.Tiles.CollectionChanged += (_, e) =>
-        {
-            foreach (var tile in e.OldItems?.OfType<TileViewModel>() ?? [])
-                tile.PropertyChanged -= OnAnyTileChanged;
-
-            foreach (var tile in e.NewItems?.OfType<TileViewModel>() ?? [])
-                tile.PropertyChanged += OnAnyTileChanged;
-
-            Refresh();
-        };
-
         Follow(owner.CurrentTile);
-    }
-
-    /// <summary>Another viewer's picture, or its annotations, changed: its layers may have.</summary>
-    private void OnAnyTileChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (!ReferenceEquals(sender, _tile) && e.PropertyName is nameof(TileViewModel.Annotations))
-            Refresh();
     }
 
     /// <summary>The viewer followed.</summary>
@@ -90,20 +67,7 @@ public sealed class AnnotationsViewModel : ObservableObject
     /// <summary>Every layer the picture has, switched on or off.</summary>
     public ObservableCollection<LayerToggle> Layers { get; } = [];
 
-    /// <summary>
-    /// The layers only the other viewers' pictures have - switched on and
-    /// off in every viewer all the same, so All covers them too - with how
-    /// many shapes they hold there.
-    /// </summary>
-    public ObservableCollection<LayerToggle> OtherLayers { get; } = [];
-
-    /// <summary>Any layer on screen at all: the dropdown is shown.</summary>
-    public bool HasLayers => Layers.Count > 0 || OtherLayers.Count > 0;
-
-    public bool HasOtherLayers => OtherLayers.Count > 0;
-
-    /// <summary>Every layer the dropdown lists: this picture's, then the other viewers'.</summary>
-    private IEnumerable<LayerToggle> AllToggles => Layers.Concat(OtherLayers);
+    public bool HasLayers => Layers.Count > 0;
 
     /// <summary>
     /// The dropdown's All: true when every layer is drawn, false when none,
@@ -115,15 +79,14 @@ public sealed class AnnotationsViewModel : ObservableObject
     {
         get
         {
-            var count = Layers.Count + OtherLayers.Count;
-            var shown = AllToggles.Count(layer => layer.IsShown);
-            return shown == count ? true : shown == 0 ? false : null;
+            var shown = Layers.Count(layer => layer.IsShown);
+            return shown == Layers.Count ? true : shown == 0 ? false : null;
         }
 
         set
         {
             var on = AllLayersShown is null || value != false;
-            _owner.SetLayersShown(AllToggles.Select(layer => layer.Name).ToArray(), on);
+            _owner.SetLayersShown(Layers.Select(layer => layer.Name), on);
 
             // Said again even when nothing changed, so the box shows the truth rather than WPF's guess.
             OnPropertyChanged(nameof(AllLayersShown));
@@ -136,12 +99,11 @@ public sealed class AnnotationsViewModel : ObservableObject
     {
         get
         {
-            var count = Layers.Count + OtherLayers.Count;
-            var shown = AllToggles.Count(layer => layer.IsShown);
+            var shown = Layers.Count(layer => layer.IsShown);
 
-            return shown == count ? $"All {count} layer{(count == 1 ? string.Empty : "s")}"
+            return shown == Layers.Count ? $"All {Layers.Count} layer{(Layers.Count == 1 ? string.Empty : "s")}"
                 : shown == 0 ? "No layers"
-                : $"{shown} of {count} layers";
+                : $"{shown} of {Layers.Count} layers";
         }
     }
 
@@ -211,23 +173,24 @@ public sealed class AnnotationsViewModel : ObservableObject
         Facts = annotations is null ? [] : AnnotationTable.Facts(annotations);
         Shapes = AnnotationTable.Shapes(_tile?.ShownLayers ?? []);
 
-        // This picture's layers, then those only the other viewers' pictures have.
-        var mine = (annotations?.Layers ?? []).Select(layer => (layer.Name, layer.Shapes.Count)).ToArray();
-        var names = new HashSet<string>(mine.Select(layer => layer.Name), StringComparer.OrdinalIgnoreCase);
+        // The same layers again - stepping along a station's pictures - keep their toggles.
+        var layers = annotations?.Layers ?? [];
+        var same = layers.Count == Layers.Count && layers.Select(layer => layer.Name).SequenceEqual(Layers.Select(toggle => toggle.Name), StringComparer.OrdinalIgnoreCase);
 
-        var others = _owner.Tiles
-            .Where(tile => !ReferenceEquals(tile, _tile))
-            .SelectMany(tile => tile.Annotations?.Layers ?? [])
-            .Where(layer => !names.Contains(layer.Name))
-            .GroupBy(layer => layer.Name, StringComparer.OrdinalIgnoreCase)
-            .Select(group => (group.First().Name, group.Sum(layer => layer.Shapes.Count)))
-            .ToArray();
+        if (same)
+        {
+            for (var i = 0; i < layers.Count; i++)
+                Layers[i].Update(layers[i].Shapes.Count, _owner.IsLayerShown(layers[i].Name));
+        }
+        else
+        {
+            Layers.Clear();
 
-        Sync(Layers, mine);
-        Sync(OtherLayers, others);
+            foreach (var layer in layers)
+                Layers.Add(new LayerToggle(_owner, layer.Name, layer.Shapes.Count));
+        }
 
         OnPropertyChanged(nameof(HasLayers));
-        OnPropertyChanged(nameof(HasOtherLayers));
         OnPropertyChanged(nameof(AllLayersShown));
         OnPropertyChanged(nameof(LayersSummary));
         OnPropertyChanged(nameof(Caption));
@@ -237,25 +200,6 @@ public sealed class AnnotationsViewModel : ObservableObject
         OnPropertyChanged(nameof(ResultsHeader));
         OnPropertyChanged(nameof(ShapesHeader));
         OnPropertyChanged(nameof(SelectedShapeIndex));
-    }
-
-    /// <summary>The same layers again - stepping along a station's pictures - keep their toggles.</summary>
-    private void Sync(ObservableCollection<LayerToggle> toggles, IReadOnlyList<(string Name, int Count)> layers)
-    {
-        var same = layers.Count == toggles.Count && layers.Select(layer => layer.Name).SequenceEqual(toggles.Select(toggle => toggle.Name), StringComparer.OrdinalIgnoreCase);
-
-        if (same)
-        {
-            for (var i = 0; i < layers.Count; i++)
-                toggles[i].Update(layers[i].Count, _owner.IsLayerShown(layers[i].Name));
-
-            return;
-        }
-
-        toggles.Clear();
-
-        foreach (var (name, count) in layers)
-            toggles.Add(new LayerToggle(_owner, name, count));
     }
 }
 
