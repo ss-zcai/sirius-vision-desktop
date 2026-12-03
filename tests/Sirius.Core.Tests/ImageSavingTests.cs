@@ -313,8 +313,9 @@ public sealed class ImageSavingTests : IDisposable
         Assert.Equal("Brightness", brightness.Key);
         Assert.Equal(200.0, Convert.ToDouble(brightness.Value, System.Globalization.CultureInfo.InvariantCulture), 1);
 
+        // On a layer named for the node feeding the viewer (decision 105).
         var layer = Assert.Single(annotations.Layers);
-        Assert.Equal("Main View", layer.Name);
+        Assert.Equal("Region Stats", layer.Name);
         Assert.NotEmpty(layer.Shapes);
     }
 

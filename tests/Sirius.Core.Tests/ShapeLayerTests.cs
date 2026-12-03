@@ -19,10 +19,11 @@ using Xunit;
 namespace Sirius.Core.Tests;
 
 /// <summary>
-/// Features and defects on layers of their own (decision 104): Shape
-/// Style's Layer puts shapes on a named layer of a saved picture's
+/// Features and defects on layers of their own (decisions 104, 105):
+/// Shape Style's Layer puts shapes on a named layer of a saved picture's
 /// <c>.sann</c>, for Sirius IV to switch; the Image Viewer's properties
-/// tick its wired sets on and off in Studio.
+/// tick its wired sets on and off in Studio, and give each a layer,
+/// colour and width - by default the layer named for the node feeding it.
 /// </summary>
 public class ShapeLayerTests
 {
@@ -212,7 +213,10 @@ public class ShapeLayerTests
         Assert.True(node.HasShapeToggles);
         Assert.False(node.ShowsNoParameters);
         Assert.Equal(["Find Blobs", "Scratch Style"], node.ShapeToggles.Select(toggle => toggle.Text));
-        Assert.Equal([null, "Scratches"], node.ShapeToggles.Select(toggle => toggle.Layer));
+        Assert.Equal(["Find Blobs", "Scratches"], node.ShapeToggles.Select(toggle => toggle.Layer));
+
+        // The tag says the layer only where it is not the name already.
+        Assert.Equal([false, true], node.ShapeToggles.Select(toggle => toggle.HasLayer));
         Assert.All(node.ShapeToggles, toggle => Assert.True(toggle.IsShown));
 
         // Every other node has none.
@@ -275,5 +279,136 @@ public class ShapeLayerTests
 
         Assert.Equal(["Find Blobs", "Scratch Style"], node().ShapeToggles.Select(toggle => toggle.Text));
         Assert.True(node().ShapeToggles[0].IsShown);
+    }
+
+    // ---- the viewer's looks (decision 105) ---------------------------------------
+
+    private static InspectionSnapshot Snapshot(IReadOnlyDictionary<string, object?> values) =>
+        new("Top", 7, DateTime.Now, new Verdict(true, null, 1, 0), TimeSpan.Zero, 0, values);
+
+    /// <summary>
+    /// With nothing named, every wire is a layer of its own, named for the
+    /// node feeding it; a Shape Style's layer stands; and a set the
+    /// recipe publishes as well is saved once.
+    /// </summary>
+    [Fact]
+    public void Each_wire_is_saved_on_a_layer_named_for_what_feeds_it()
+    {
+        var rig = Wired();
+        Publishing.Publish(rig.Graph, rig.Blobs, PublishedKind.Result, "Out", "Blobs");
+
+        using var scheduler = Run(rig.Graph);
+        var image = (ImageData)scheduler.GetInput(rig.Viewer.ImageIn)!;
+
+        var annotations = ImageRecorder.Describe(
+            new InspectionRecord(
+                Snapshot(InspectionCapture.Published(rig.Graph, scheduler)),
+                "cap.sgraph",
+                image,
+                InspectionCapture.Viewers(rig.Graph, scheduler)),
+            image);
+
+        Assert.Equal(["Find Blobs", "Scratches"], annotations.Layers.Select(layer => layer.Name));
+        Assert.Equal([3, 2], annotations.Layers.Select(layer => layer.Shapes.Count));
+    }
+
+    [Fact]
+    public void A_viewers_look_for_a_wire_is_drawn_saved_and_shown_on_screens()
+    {
+        var rig = Wired();
+        Publishing.Publish(rig.Graph, rig.Viewer, PublishedKind.View, string.Empty, "Main View");
+
+        var node = rig.Editor.Nodes.Single(each => ReferenceEquals(each.Node, rig.Viewer));
+        var blobs = node.ShapeToggles[0];
+
+        blobs.LayerText = "  Holes ";
+        blobs.SelectedColour = StandardColours.All.Single(option => option.Name == "Red");
+        blobs.WidthText = "3";
+
+        Assert.Equal("Holes", blobs.Layer);
+        Assert.True(blobs.HasLayer);
+        Assert.Equal("#EF4444", blobs.ColourText);
+        Assert.NotNull(blobs.Swatch);
+        Assert.Equal(new ShapeLook("Holes", "#EF4444", 3), rig.Viewer.LookOf(rig.Viewer.ShapesIn));
+
+        // The second wire: its Shape Style's layer, recoloured only.
+        node.ShapeToggles[1].ColourText = "#22C55E";
+        Assert.Equal("Scratches", node.ShapeToggles[1].Layer);
+        Assert.Equal(string.Empty, node.ShapeToggles[1].LayerText);
+        Assert.Equal("Scratches", node.ShapeToggles[1].LayerHint);
+
+        using (var scheduler = Run(rig.Graph))
+        {
+            // In the panel.
+            var panel = new ViewerPanelViewModel(rig.Viewer, new ShapeSelectionService());
+            panel.Prepare(scheduler);
+            panel.Commit();
+            Assert.Equal([0xFFEF4444u, 0xFFEF4444u, 0xFFEF4444u, 0xFF22C55Eu, 0xFF22C55Eu], panel.Shapes!.Shapes.Select(shape => shape.Colour!.Value));
+            Assert.All(panel.Shapes.Shapes.Take(3), shape => Assert.Equal(3, shape.StrokeWidth));
+            panel.Dispose();
+
+            // In the .sann.
+            var image = (ImageData)scheduler.GetInput(rig.Viewer.ImageIn)!;
+            var annotations = ImageRecorder.Describe(
+                new InspectionRecord(Snapshot(new Dictionary<string, object?>()), "cap.sgraph", image, InspectionCapture.Viewers(rig.Graph, scheduler)),
+                image);
+            Assert.Equal(["Holes", "Scratches"], annotations.Layers.Select(layer => layer.Name));
+            Assert.Equal(0xFFEF4444u, annotations.Layers[0].Shapes[0].Colour);
+
+            // On a screen showing the view.
+            var view = Assert.IsType<ViewFrame>(InspectionCapture.Published(rig.Graph, scheduler)["Main View"]);
+            var drawn = view.Overlays.OfType<ShapeSet>().ToArray();
+            Assert.Equal("Holes", drawn[0].Shapes[0].Layer);
+            Assert.Equal(0xFF22C55Eu, drawn[1].Shapes[0].Colour);
+        }
+
+        // Kept with the recipe.
+        var loaded = GraphSerializer.Deserialize(GraphSerializer.Serialize(rig.Graph, "test"));
+        var viewer = loaded.Graph.Nodes.OfType<ViewerNode>().Single();
+        Assert.Equal(new ShapeLook("Holes", "#EF4444", 3), viewer.LookOf(viewer.ShapesIn));
+
+        // Reset: as it came, on the layer named for its node.
+        blobs.Reset.Execute(null);
+        Assert.Equal(ShapeLook.AsItCame, rig.Viewer.LookOf(rig.Viewer.ShapesIn));
+        Assert.Equal("Find Blobs", blobs.Layer);
+        Assert.False(blobs.HasSwatch);
+        Assert.Equal(string.Empty, blobs.WidthText);
+    }
+
+    [Fact]
+    public void A_look_that_does_not_read_is_left_out_and_goes_with_the_wire()
+    {
+        var rig = Wired();
+        var socket = rig.Viewer.ShapesIn;
+
+        rig.Viewer.SetLook(socket, new ShapeLook(" ", "not a colour", 40));
+        Assert.Equal(new ShapeLook(null, null, 12), rig.Viewer.LookOf(socket));
+
+        rig.Viewer.ShapeLooks = "{ broken";
+        Assert.Equal(ShapeLook.AsItCame, rig.Viewer.LookOf(socket));
+
+        rig.Viewer.SetLook(socket, new ShapeLook("Holes"));
+        rig.Graph.Disconnect(socket.Connection!);
+        rig.Editor.FitPorts();
+
+        Assert.Equal(string.Empty, rig.Viewer.ShapeLooks);
+    }
+
+    /// <summary>A node with two sets of shapes names its layers by node and set.</summary>
+    [Fact]
+    public void A_node_with_two_sets_of_shapes_names_the_layer_for_both()
+    {
+        var graph = new VisionGraph();
+        var finder = new FindCircleNode { Name = "Find Circle 1" };
+        var viewer = new ViewerNode();
+        graph.Add(finder);
+        graph.Add(viewer);
+
+        var points = finder.Outputs.Where(port => port.DataType == typeof(ShapeSet)).ToArray();
+        Assert.True(points.Length > 1);
+
+        graph.TryConnect(points[1], viewer.ShapesIn);
+
+        Assert.Equal($"Find Circle 1 › {points[1].DisplayName}", viewer.DefaultLayer(viewer.ShapesIn));
     }
 }

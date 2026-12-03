@@ -272,6 +272,7 @@ public sealed class NodeViewModel : ObservableObject
                 OnPropertyChanged(nameof(TimingText));
                 break;
             case nameof(Sirius.Vision.Nodes.ViewerNode.HiddenShapes):
+            case nameof(Sirius.Vision.Nodes.ViewerNode.ShapeLooks):
                 foreach (var toggle in ShapeToggles)
                     toggle.Refresh();
 

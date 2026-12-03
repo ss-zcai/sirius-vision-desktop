@@ -4126,3 +4126,29 @@ layer per viewer, and per published set of shapes.
   tick with it.
 - **Left for later:** C++ nodes giving a layer (its shape struct is part
   of the binary interface); Edge screens switching layers.
+
+## 105. The Image Viewer styles each wire; layers named for their node
+
+3 December 2026. With decision 104 every set of shapes needed a Shape
+Style in front of the viewer to get a layer or a colour - three styling
+nodes in the user's first recipe. The user: integrate the styling into
+the viewer's properties, beside each set's tick box.
+
+- **Each row of Annotations Shown opens** to a layer, a colour and a line
+  width for that wire, with Reset. Blank keeps what the shapes came with,
+  so a Shape Style further up still has its say. Kept on the viewer with
+  the recipe.
+- **Wherever the viewer's shapes go:** its panel in Studio, what a station
+  records for the picture's `.sann` - layers and colours for Sirius IV -
+  and a published view on an Edge screen. Two viewers can show one set
+  two ways.
+- **Default layer: the node feeding it** (the user chose this over the
+  viewer's name): "Find Blobs 1", or "Find Circle 1 › Points" for a node
+  with more than one set of shapes - so every wire is a layer of its own
+  in IV with nothing set. Pictures saved before keep their one layer per
+  viewer; those saved after split "Main View" into its wires.
+- **Shape Style stays** for what changes the shapes themselves - a box, a
+  minimum rectangle or a centre for an outline, labels by index or
+  measure - and for styling that is part of the result: colours chosen by
+  pass/fail branches, one set feeding several viewers or published.
+- Taking a wire away takes its look with it, as its tick.

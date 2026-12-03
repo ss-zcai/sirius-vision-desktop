@@ -56,10 +56,19 @@ public static class InspectionCapture
             if (inputs.Length == 0)
                 continue;
 
-            viewers.Add(new ViewerRecord(
-                node.Name,
-                scheduler.GetInput(inputs[0]),
-                inputs.Skip(1).Select(scheduler.GetInput).OfType<Shapes.ShapeSet>().ToArray()));
+            var found = new List<Shapes.ShapeSet>();
+            var drawn = new List<Shapes.ShapeSet>();
+
+            foreach (var input in inputs.Skip(1))
+            {
+                if (scheduler.GetInput(input) is not Shapes.ShapeSet set)
+                    continue;
+
+                found.Add(set);
+                drawn.Add(node is IStylesShapes styles ? styles.Styled(input, set) : set);
+            }
+
+            viewers.Add(new ViewerRecord(node.Name, scheduler.GetInput(inputs[0]), drawn, found));
         }
 
         return viewers;
@@ -79,9 +88,14 @@ public static class InspectionCapture
             {
                 PublishedKind.Result => item.Node.FindOutput(item.Entry.Member) is { } port ? scheduler.GetOutput(port) : null,
                 PublishedKind.Setting => item.Node.Descriptor.Parameters.First(p => p.Name == item.Entry.Member).GetValue(item.Node),
+                // A viewer's shapes as it draws them, on a screen as in Studio.
                 _ => new ViewFrame(item.Node.Inputs
                     .Where(input => !item.Node.IsParameterPort(input))
-                    .Select(input => new KeyValuePair<string, object?>(input.Name, scheduler.GetInput(input)))
+                    .Select(input => new KeyValuePair<string, object?>(
+                        input.Name,
+                        scheduler.GetInput(input) is Shapes.ShapeSet set && item.Node is IStylesShapes styles
+                            ? styles.Styled(input, set)
+                            : scheduler.GetInput(input)))
                     .ToArray()),
             };
         }

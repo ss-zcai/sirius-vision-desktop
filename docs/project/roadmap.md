@@ -87,7 +87,9 @@ pictures and Sirius IV, and controllers.
   layer of a saved picture's `.sann`, for Sirius IV to switch; a Python
   node can give `layer=` too. A published set a viewer draws is written
   once. In Studio, the Image Viewer's properties tick each wired set of
-  shapes on and off in its panel.
+  shapes on and off in its panel, and give each its layer, colour and
+  width without a Shape Style (decision 105); a set with no layer named
+  is saved on one named for the node feeding it.
 
 ---
 

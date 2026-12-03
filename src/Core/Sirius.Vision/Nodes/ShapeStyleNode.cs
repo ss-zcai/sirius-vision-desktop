@@ -279,4 +279,21 @@ public sealed class ShapeStyleNode : VisionNode, IKeepsShapeOrder
         context.Warn($"'{text}' is not a colour like #RRGGBB; using the default.");
         return fallback;
     }
+
+    /// <summary>Reads #RRGGBB or #AARRGGBB; false for anything else, blank included.</summary>
+    public static bool TryParseColour(string? text, out uint argb)
+    {
+        argb = 0;
+        var trimmed = (text ?? string.Empty).Trim().TrimStart('#');
+
+        if (trimmed.Length == 6 &&
+            uint.TryParse(trimmed, System.Globalization.NumberStyles.HexNumber, null, out var rgb))
+        {
+            argb = 0xFF000000u | rgb;
+            return true;
+        }
+
+        return trimmed.Length == 8 &&
+               uint.TryParse(trimmed, System.Globalization.NumberStyles.HexNumber, null, out argb);
+    }
 }

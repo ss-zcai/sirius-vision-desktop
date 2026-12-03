@@ -218,8 +218,9 @@ public class FolderRunTests
         Assert.Equal((400, 400), (good.Width, good.Height));
         Assert.Equal(80, Convert.ToDouble(good.Results.Single(result => result.Key == "Radius").Value, System.Globalization.CultureInfo.InvariantCulture), 0);
 
+        // On a layer named for the node feeding the viewer (decision 105).
         var layer = Assert.Single(good.Layers);
-        Assert.Equal("Main View", layer.Name);
+        Assert.Equal("Find Circle › Circle", layer.Name);
         Assert.IsType<CircleShape>(Assert.Single(layer.Shapes));
 
         Assert.False(AnnotationFile.TryLoad(Path.Combine(folder, "part_4.sann"), out _)!.Passed);

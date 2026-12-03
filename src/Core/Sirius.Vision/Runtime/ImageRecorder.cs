@@ -314,10 +314,11 @@ public sealed class ImageRecorder : IInspectionRecorder
     /// left out.
     /// </summary>
     /// <remarks>
-    /// A shape given a layer of its own - by Shape Style's Layer - goes on
-    /// that layer instead, and one layer name used by two viewers is one
-    /// layer, so Sirius IV switches Scratches as one, wherever they were
-    /// drawn (decision 104).
+    /// A shape given a layer of its own - by the viewer, on its own layer
+    /// or one named for the node feeding it, or by Shape Style's Layer -
+    /// goes on that layer instead, and one layer name used by two viewers
+    /// is one layer, so Sirius IV switches Scratches as one, wherever they
+    /// were drawn (decisions 104, 105).
     /// </remarks>
     public static AnnotationFile Describe(InspectionRecord record, ImageData image)
     {
@@ -326,10 +327,11 @@ public sealed class ImageRecorder : IInspectionRecorder
 
         foreach (var viewer in record.Viewers)
         {
-            foreach (var set in viewer.Shapes)
-            {
+            foreach (var set in viewer.Found ?? viewer.Shapes)
                 drawn.Add(set);
 
+            foreach (var set in viewer.Shapes)
+            {
                 if (set.Count > 0 && set.MatchesFrame(image.Width, image.Height))
                     layers.Add(viewer.Name, set.Shapes);
             }
