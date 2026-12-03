@@ -1426,6 +1426,72 @@
     </Style>
 
     <!--
+        A collapsible section in a box: the accordion's chevron, in the box
+        the properties panel's Status and Preview sit in. Only the chevron
+        opens it, so the header can hold controls of its own - a tick box,
+        a swatch - that do their own thing when clicked.
+    -->
+    <Style x:Key="CardExpander" TargetType="Expander">
+        <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
+        <Setter Property="Margin" Value="0,0,0,6" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Expander">
+                    <Border Background="#1A1B1E"
+                            BorderBrush="{StaticResource Surface.Border}"
+                            BorderThickness="1"
+                            CornerRadius="3">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="4,4,8,4">
+                                <ToggleButton x:Name="Toggle"
+                                              DockPanel.Dock="Left"
+                                              IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                              Focusable="False"
+                                              Cursor="Hand"
+                                              ToolTip="Open or close">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="ToggleButton">
+                                            <Border Background="Transparent" Width="18" Height="18">
+                                                <Path x:Name="Chevron"
+                                                      Data="M 0 0 L 4 4 L 0 8 Z"
+                                                      Fill="{StaticResource Text.Secondary}"
+                                                      HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center" />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter TargetName="Chevron" Property="Data" Value="M 0 0 L 8 0 L 4 5 Z" />
+                                                    <Setter TargetName="Chevron" Property="Fill" Value="{StaticResource Accent}" />
+                                                </Trigger>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Chevron" Property="Fill" Value="{StaticResource Text.Primary}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                </ToggleButton>
+                                <ContentPresenter ContentSource="Header" VerticalAlignment="Center" Margin="2,0,0,0" />
+                            </DockPanel>
+                            <Border x:Name="Body"
+                                    Visibility="Collapsed"
+                                    BorderBrush="{StaticResource Surface.Border}"
+                                    BorderThickness="0,1,0,0"
+                                    Padding="8,6">
+                                <ContentPresenter />
+                            </Border>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="True">
+                            <Setter TargetName="Body" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--
         Menus are templated, not merely styled. The stock MenuItem template
         builds its submenu popup from system chrome, so setting Background on
         the item leaves the drop-down white with unreadable text no matter what

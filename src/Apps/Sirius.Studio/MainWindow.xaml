@@ -1269,56 +1269,47 @@
                                         <ItemsControl x:Name="ShapeToggleList" ItemsSource="{Binding ShapeToggles}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="{x:Type vm:ShapeToggleViewModel}">
-                                                    <StackPanel Margin="0,1">
-                                                        <DockPanel>
-                                                            <!-- Opens the row's layer, colour and width. -->
-                                                            <ToggleButton DockPanel.Dock="Right"
-                                                                          IsChecked="{Binding IsExpanded, Mode=TwoWay}"
-                                                                          MinWidth="0"
-                                                                          Width="20"
-                                                                          Height="18"
-                                                                          Padding="0"
-                                                                          Margin="4,0,0,0"
-                                                                          Background="Transparent"
-                                                                          BorderThickness="0"
-                                                                          ToolTip="Layer, colour and width">
-                                                                <Path Data="M 0,0 L 4,4 L 8,0"
-                                                                      Stroke="{StaticResource Text.Secondary}"
-                                                                      StrokeThickness="1.4"
-                                                                      VerticalAlignment="Center"
-                                                                      HorizontalAlignment="Center" />
-                                                            </ToggleButton>
-                                                            <Border DockPanel.Dock="Right"
-                                                                    Margin="6,0,0,0"
-                                                                    Padding="4,0"
-                                                                    CornerRadius="3"
-                                                                    VerticalAlignment="Center"
-                                                                    BorderBrush="{StaticResource Surface.Border}"
-                                                                    BorderThickness="1"
-                                                                    ToolTip="The layer these shapes are saved on, for Sirius IV"
-                                                                    Visibility="{Binding HasLayer, Converter={StaticResource BoolToVisibility}}">
-                                                                <TextBlock Text="{Binding Layer}"
-                                                                           FontSize="10"
-                                                                           Foreground="{StaticResource Text.Secondary}" />
-                                                            </Border>
-                                                            <Rectangle DockPanel.Dock="Right"
-                                                                       Width="10"
-                                                                       Height="10"
-                                                                       Margin="6,0,0,0"
-                                                                       VerticalAlignment="Center"
-                                                                       Stroke="#4A4D52"
-                                                                       StrokeThickness="1"
-                                                                       Fill="{Binding Swatch}"
-                                                                       Visibility="{Binding HasSwatch, Converter={StaticResource BoolToVisibility}}" />
-                                                            <CheckBox IsChecked="{Binding IsShown, Mode=TwoWay}"
-                                                                      ToolTip="Untick to hide these shapes in this viewer's panel; they are still found and saved."
-                                                                      VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
-                                                            </CheckBox>
-                                                        </DockPanel>
+                                                    <!--
+                                                        A box for each wire, as Status and Preview
+                                                        are boxed; the chevron, as the gallery's
+                                                        collapsible sections, opens its layer,
+                                                        colour and width.
+                                                    -->
+                                                    <Expander Style="{StaticResource CardExpander}"
+                                                              IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
+                                                        <Expander.Header>
+                                                            <DockPanel>
+                                                                <Border DockPanel.Dock="Right"
+                                                                        Margin="6,0,0,0"
+                                                                        Padding="4,0"
+                                                                        CornerRadius="3"
+                                                                        VerticalAlignment="Center"
+                                                                        BorderBrush="{StaticResource Surface.Border}"
+                                                                        BorderThickness="1"
+                                                                        ToolTip="The layer these shapes are saved on, for Sirius IV"
+                                                                        Visibility="{Binding HasLayer, Converter={StaticResource BoolToVisibility}}">
+                                                                    <TextBlock Text="{Binding Layer}"
+                                                                               FontSize="10"
+                                                                               Foreground="{StaticResource Text.Secondary}" />
+                                                                </Border>
+                                                                <Rectangle DockPanel.Dock="Right"
+                                                                           Width="10"
+                                                                           Height="10"
+                                                                           Margin="6,0,0,0"
+                                                                           VerticalAlignment="Center"
+                                                                           Stroke="#4A4D52"
+                                                                           StrokeThickness="1"
+                                                                           Fill="{Binding Swatch}"
+                                                                           Visibility="{Binding HasSwatch, Converter={StaticResource BoolToVisibility}}" />
+                                                                <CheckBox IsChecked="{Binding IsShown, Mode=TwoWay}"
+                                                                          ToolTip="Untick to hide these shapes in this viewer's panel; they are still found and saved."
+                                                                          VerticalAlignment="Center">
+                                                                    <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+                                                                </CheckBox>
+                                                            </DockPanel>
+                                                        </Expander.Header>
 
-                                                        <Grid Margin="20,4,0,6"
-                                                              Visibility="{Binding IsExpanded, Converter={StaticResource BoolToVisibility}}">
+                                                        <Grid>
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="44" />
                                                                 <ColumnDefinition Width="*" />
@@ -1398,7 +1389,7 @@
                                                                     ToolTip="Back to the shapes as they came"
                                                                     Command="{Binding Reset}" />
                                                         </Grid>
-                                                    </StackPanel>
+                                                    </Expander>
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>

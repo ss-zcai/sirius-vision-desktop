@@ -197,6 +197,12 @@
                                     <TextBlock Text="Expanded content" />
                                 </StackPanel>
                             </Expander>
+                            <Expander Style="{StaticResource CardExpander}" Margin="0,10,0,0">
+                                <Expander.Header>
+                                    <CheckBox Content="Collapsible box, CardExpander" IsChecked="True" />
+                                </Expander.Header>
+                                <TextBlock Text="Opened by the chevron alone" />
+                            </Expander>
                             <TabControl Margin="0,10,0,0" Height="70">
                                 <TabItem Header="First">
                                     <TextBlock Text="First tab" Margin="8" />

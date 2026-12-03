@@ -142,7 +142,41 @@ public class PropertiesPanelTests
 
             var list = Descendants(Body(window)).OfType<ItemsControl>().Single(items => items.Name == "ShapeToggleList");
             Assert.Equal(Visibility.Visible, section.Visibility);
-            Assert.Equal("Scratches", Assert.IsType<ShapeToggleViewModel>(Assert.Single(list.Items)).Layer);
+            var toggle = Assert.IsType<ShapeToggleViewModel>(Assert.Single(list.Items));
+            Assert.Equal("Scratches", toggle.Layer);
+
+            // Each row a box with the gallery's chevron, which alone opens it.
+            var row = Assert.IsType<Expander>(list.ItemTemplate.LoadContent());
+            row.DataContext = toggle;
+            row.Measure(new Size(280, 400));
+            row.Arrange(new Rect(0, 0, 280, 400));
+            row.UpdateLayout();
+
+            Assert.Same(Application.Current.FindResource("CardExpander"), row.Style);
+            Assert.False(row.IsExpanded);
+
+            var chevron = Assert.IsType<System.Windows.Controls.Primitives.ToggleButton>(row.Template.FindName("Toggle", row));
+            chevron.IsChecked = true;
+            Assert.True(toggle.IsExpanded);
+
+            var header = Descendants(row).OfType<CheckBox>().Single();
+            header.IsChecked = false;
+            Assert.False(toggle.IsShown);
+            Assert.True(row.IsExpanded);
+        });
+
+    /// <summary>The UI gallery shows the boxed collapsible section beside the plain one.</summary>
+    [Fact]
+    public void The_gallery_shows_the_boxed_collapsible_section() =>
+        WpfTestHost.OnStaThread(() =>
+        {
+            WpfTestHost.EnsureApplicationResources();
+
+            var gallery = new GalleryWindow();
+            var style = Application.Current.FindResource("CardExpander");
+
+            Assert.Contains(Descendants(gallery).OfType<Expander>(), expander => ReferenceEquals(expander.Style, style));
+            gallery.Close();
         });
 
     private static string? Path(ItemsControl items) =>
