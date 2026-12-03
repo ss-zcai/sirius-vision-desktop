@@ -115,7 +115,7 @@ in UTF-8:
 | `results` | Every number, yes/no, text and grade the recipe publishes, by published name, in the recipe's order. |
 | `part` | What whatever asked for the inspection knew about the part - a PLC's `{ "PalletId": 12, "PositionId": 3 }`, from a controller's Gather and Inspect nodes - absent when nothing said. The part ID pictures from two stations can be matched on. |
 | `measurements` | Measurements drawn on the picture by hand afterwards, in Sirius IV - absent until there are some. Written as a recipe keeps a viewer's: `{ "tool": "PointToPoint", "points": [x, y, x, y], "colour": "#F59E0B" }`. |
-| `layers` | One for each image viewer in the recipe, named as the viewer is, holding the shapes drawn on this picture; and one for each set of shapes the recipe publishes as a result. Shapes measured on a picture of another size - a cut-out region's - are left out: they would not sit where they belong. |
+| `layers` | One for each image viewer in the recipe, named as the viewer is, holding the shapes drawn on this picture; and one for each set of shapes the recipe publishes as a result that no viewer draws. A shape given a layer of its own - Shape Style's **Layer**, or `layer=` in a Python node - goes on that layer instead, "Scratches", one layer however many viewers draw it (decision 104). Shapes measured on a picture of another size - a cut-out region's - are left out: they would not sit where they belong. |
 
 **Shapes**, in the picture's pixels and degrees - the same words the
 Python and C++ node interfaces use:

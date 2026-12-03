@@ -110,6 +110,41 @@ public class PropertiesPanelTests
             Assert.Equal(model.SelectedNodeReadouts.Count, list.Items.Count);
         });
 
+    /// <summary>
+    /// An Image Viewer's wired sets of shapes reach the panel as tick
+    /// boxes, under Annotations Shown (decision 104); a node with none
+    /// shows no such section.
+    /// </summary>
+    [Fact]
+    public void A_viewers_annotations_are_ticked_on_the_panel() =>
+        WpfTestHost.OnStaThread(() =>
+        {
+            WpfTestHost.EnsureApplicationResources();
+
+            var window = new MainWindow();
+            window.Measure(new Size(1600, 900));
+            window.Arrange(new Rect(0, 0, 1600, 900));
+            window.UpdateLayout();
+
+            var model = (MainViewModel)window.DataContext;
+            var style = (ShapeStyleNode)model.Editor.AddNode(NodeCatalog.FindByTypeKey("shape.style")!, new Point(0, 0)).Node;
+            style.Layer = "Scratches";
+
+            var section = Descendants(Body(window)).OfType<StackPanel>().Single(panel => panel.Name == "ShapeTogglesSection");
+            WpfTestHost.Settle(window.Dispatcher);
+            Assert.Equal(Visibility.Collapsed, section.Visibility);
+
+            var viewer = (ViewerNode)model.Editor.AddNode(NodeCatalog.FindByTypeKey("output.viewer")!, new Point(300, 0)).Node;
+            model.Editor.Graph.TryConnect(style.ShapesOut, viewer.ShapesIn);
+            model.Editor.FitPorts();
+            model.Editor.SelectedNode = model.Editor.Nodes.Single(node => ReferenceEquals(node.Node, viewer));
+            WpfTestHost.Settle(window.Dispatcher);
+
+            var list = Descendants(Body(window)).OfType<ItemsControl>().Single(items => items.Name == "ShapeToggleList");
+            Assert.Equal(Visibility.Visible, section.Visibility);
+            Assert.Equal("Scratches", Assert.IsType<ShapeToggleViewModel>(Assert.Single(list.Items)).Layer);
+        });
+
     private static string? Path(ItemsControl items) =>
         BindingOperations.GetBinding(items, ItemsControl.ItemsSourceProperty)?.Path.Path;
 

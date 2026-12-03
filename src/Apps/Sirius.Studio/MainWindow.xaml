@@ -1250,10 +1250,51 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
 
+                                    <!--
+                                        An Image Viewer's annotations: one tick box
+                                        for each wired shapes socket, named for what
+                                        feeds it. Unticked, its panel stops drawing
+                                        those shapes; they are still found and saved.
+                                    -->
+                                    <StackPanel x:Name="ShapeTogglesSection"
+                                                Margin="0,0,0,10"
+                                                Visibility="{Binding HasShapeToggles, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="Annotations Shown"
+                                                   Foreground="{StaticResource Text.Secondary}"
+                                                   FontSize="11"
+                                                   Margin="0,0,0,4"
+                                                   ToolTip="Untick a set of shapes to hide it in this viewer's panel. It is still found, published and saved with the picture." />
+                                        <ItemsControl x:Name="ShapeToggleList" ItemsSource="{Binding ShapeToggles}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate DataType="{x:Type vm:ShapeToggleViewModel}">
+                                                    <CheckBox IsChecked="{Binding IsShown, Mode=TwoWay}"
+                                                              ToolTip="{Binding ToolTip}"
+                                                              Margin="0,2">
+                                                        <DockPanel>
+                                                            <Border DockPanel.Dock="Right"
+                                                                    Margin="6,0,0,0"
+                                                                    Padding="4,0"
+                                                                    CornerRadius="3"
+                                                                    VerticalAlignment="Center"
+                                                                    BorderBrush="{StaticResource Surface.Border}"
+                                                                    BorderThickness="1"
+                                                                    Visibility="{Binding HasLayer, Converter={StaticResource BoolToVisibility}}">
+                                                                <TextBlock Text="{Binding Layer}"
+                                                                           FontSize="10"
+                                                                           Foreground="{StaticResource Text.Secondary}" />
+                                                            </Border>
+                                                            <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+                                                        </DockPanel>
+                                                    </CheckBox>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+
                                     <TextBlock Text="This node has no parameters."
                                                Foreground="{StaticResource Text.Secondary}"
                                                FontStyle="Italic"
-                                               Visibility="{Binding HasParameters, Converter={StaticResource InverseBoolToVisibility}}" />
+                                               Visibility="{Binding ShowsNoParameters, Converter={StaticResource BoolToVisibility}}" />
 
                                     <!--
                                         Status lives here rather than on the node, so the

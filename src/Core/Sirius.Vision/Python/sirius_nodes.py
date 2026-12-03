@@ -222,16 +222,19 @@ def _image_input(width, height, channels, dtype, data, layout, bits=None):
 
 class Shape:
     """
-    Something found on the image. Keyword arguments other than label and
-    colour are measurements - score=0.93, class_id=2 - that Filter Shapes,
-    Shape Table and the other shape nodes can use.
+    Something found on the image. Keyword arguments other than label,
+    colour and layer are measurements - score=0.93, class_id=2 - that
+    Filter Shapes, Shape Table and the other shape nodes can use. layer
+    names the annotation layer a saved picture keeps the shape on -
+    "Scratches" - so Sirius IV can switch it on and off apart.
     """
 
     kind = None
 
-    def __init__(self, label=None, colour=None, **metrics):
+    def __init__(self, label=None, colour=None, layer=None, **metrics):
         self.label = None if label is None else str(label)
         self.colour = colour
+        self.layer = None if layer is None else str(layer)
         self.metrics = {}
         for name, value in metrics.items():
             value = float(value)
@@ -248,6 +251,8 @@ class Shape:
             result["label"] = self.label
         if self.colour is not None:
             result["colour"] = _argb(self.colour)
+        if self.layer:
+            result["layer"] = self.layer
         if self.metrics:
             result["metrics"] = self.metrics
         return result
@@ -361,10 +366,11 @@ def _shape_from_dict(data):
     if cls is None:
         raise ValueError("unknown shape kind %r" % (kind,))
 
-    geometry = {key: value for key, value in data.items() if key not in ("kind", "label", "colour", "metrics")}
+    geometry = {key: value for key, value in data.items() if key not in ("kind", "label", "colour", "layer", "metrics")}
     shape = cls(**geometry)
     shape.label = data.get("label")
     shape.colour = data.get("colour")
+    shape.layer = data.get("layer")
     shape.metrics = dict(data.get("metrics") or {})
     return shape
 

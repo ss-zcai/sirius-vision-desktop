@@ -69,7 +69,7 @@ public enum ShapeLabelling
     TypeKey = "shape.style",
     Category = NodeCategory.Blob,
     Icon = "ph_shape_style",
-    Description = "Sets the colour, weight, form and labels of a set of shapes.")]
+    Description = "Sets the colour, weight, form, labels and annotation layer of a set of shapes.")]
 public sealed class ShapeStyleNode : VisionNode, IKeepsShapeOrder
 {
     private ShapeForm _form = ShapeForm.Outline;
@@ -129,10 +129,22 @@ public sealed class ShapeStyleNode : VisionNode, IKeepsShapeOrder
         set => SetParam(ref _measure, value);
     }
 
+    private string _layer = string.Empty;
+
+    [Param("Layer",
+        Description = "The annotation layer these shapes are saved on - Scratches, Dents - so Sirius IV can " +
+                      "switch them on and off apart. Blank keeps the layer they came with, or their viewer's.")]
+    public string Layer
+    {
+        get => _layer;
+        set => SetParam(ref _layer, value ?? string.Empty);
+    }
+
     protected override void OnEvaluate(EvalContext context)
     {
         var set = context.Get<ShapeSet>(ShapesIn)!;
         var colour = ParseColour(_colour, context);
+        var layer = string.IsNullOrWhiteSpace(_layer) ? null : _layer.Trim();
 
         var styled = new List<Shape>(set.Count);
 
@@ -153,6 +165,7 @@ public sealed class ShapeStyleNode : VisionNode, IKeepsShapeOrder
                 Label = LabelFor(source, i),
                 LabelSize = source.LabelSize,
                 LabelFont = source.LabelFont,
+                Layer = layer ?? source.Layer,
             });
         }
 

@@ -44,8 +44,33 @@ public sealed class NodeViewModel : ObservableObject
         }
 
         Actions = actions;
+        RefreshShapeToggles();
 
         node.PropertyChanged += OnNodePropertyChanged;
+    }
+
+    /// <summary>
+    /// An Image Viewer's wired shapes sockets, each a tick box on the
+    /// properties panel saying whether its panel draws them. Empty for
+    /// every other node.
+    /// </summary>
+    public ObservableCollection<ShapeToggleViewModel> ShapeToggles { get; } = [];
+
+    public bool HasShapeToggles => ShapeToggles.Count > 0;
+
+    /// <summary>Reads the viewer's wiring again: after a wire is added or taken away, or a node renamed.</summary>
+    public void RefreshShapeToggles()
+    {
+        if (Node is not Sirius.Vision.Nodes.ViewerNode viewer)
+            return;
+
+        ShapeToggles.Clear();
+
+        foreach (var socket in viewer.ShapeInputs.Where(socket => socket.IsConnected))
+            ShapeToggles.Add(new ShapeToggleViewModel(viewer, socket));
+
+        OnPropertyChanged(nameof(HasShapeToggles));
+        OnPropertyChanged(nameof(ShowsNoParameters));
     }
 
     public VisionNode Node { get; }
@@ -135,6 +160,9 @@ public sealed class NodeViewModel : ObservableObject
     }
 
     public bool HasParameters => Parameters.Count > 0;
+
+    /// <summary>Nothing to set on the properties panel: no parameters, and no annotations to tick.</summary>
+    public bool ShowsNoParameters => !HasParameters && !HasShapeToggles;
 
     /// <summary>Evaluation time, shown on the node as e.g. "4.2 ms".</summary>
     public string TimingText =>
@@ -242,6 +270,11 @@ public sealed class NodeViewModel : ObservableObject
                 break;
             case nameof(VisionNode.LastEvaluationTime):
                 OnPropertyChanged(nameof(TimingText));
+                break;
+            case nameof(Sirius.Vision.Nodes.ViewerNode.HiddenShapes):
+                foreach (var toggle in ShapeToggles)
+                    toggle.Refresh();
+
                 break;
             case nameof(VisionNode.X):
             case nameof(VisionNode.Y):

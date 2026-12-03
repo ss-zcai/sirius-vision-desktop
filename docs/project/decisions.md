@@ -4100,3 +4100,29 @@ followed a viewer other than the one last used.
   AvalonDock has lit a tab of its own as the panes are first shown.
 - **Export Drawn** draws a picture with the switches of the viewer
   showing it, or else of the viewer at its place in its set.
+
+## 104. Shape layers: Shape Style's Layer, and the viewer's tick boxes
+
+3 December 2026. The user wanted Studio+ to save features or defects on
+layers of their own, for Sirius IV to switch - until now a `.sann` had a
+layer per viewer, and per published set of shapes.
+
+- **A layer on the shape.** Shape Style has a **Layer** setting -
+  "Scratches", "Dents" - and its shapes are saved on that layer; blank
+  keeps the layer they came with, or their viewer's. A Python node can
+  give `layer=` on any shape, so a classifier can put each defect on the
+  layer for its type. Only the `.sann` uses it: nothing draws differently.
+- **Plain names.** One layer name used by two viewers is one layer
+  (letter case aside), not "Main View › Scratches".
+- **Written once.** A published set of shapes a viewer draws is not
+  written again under its published name: switching it off in IV would
+  have left it showing from the viewer's layer. One no viewer draws keeps
+  its published name, as before.
+- **Studio's Image Viewer** lists its wired sets of shapes on the
+  properties panel, under Annotations Shown, each named for the node
+  feeding it with its layer beside it; unticked, the viewer's panel stops
+  drawing it. Kept with the recipe; it is how the panel looks, so the set
+  is still found, published and saved. Taking the wire away takes the
+  tick with it.
+- **Left for later:** C++ nodes giving a layer (its shape struct is part
+  of the binary interface); Edge screens switching layers.

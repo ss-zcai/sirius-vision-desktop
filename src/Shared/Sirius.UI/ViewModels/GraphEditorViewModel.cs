@@ -103,7 +103,12 @@ public sealed class GraphEditorViewModel : ObservableObject
     public NodeViewModel? SelectedNode
     {
         get => _selectedNode;
-        set => SetProperty(ref _selectedNode, value);
+        set
+        {
+            // A node feeding a viewer may have been renamed since.
+            value?.RefreshShapeToggles();
+            SetProperty(ref _selectedNode, value);
+        }
     }
 
     /// <summary>Raised when the graph structure changed in a way that needs re-running.</summary>
@@ -403,7 +408,14 @@ public sealed class GraphEditorViewModel : ObservableObject
             changed |= node.Fit();
 
         if (changed)
+        {
             Resync();
+            return;
+        }
+
+        // The tick boxes of a viewer whose wires changed without it growing.
+        foreach (var node in Nodes)
+            node.RefreshShapeToggles();
     }
 
     /// <summary>Rebuilds all view-models from the model, e.g. after a file load.</summary>

@@ -128,6 +128,9 @@ Polygon([(x, y), ...], closed=True)
 `label` is drawn beside the shape. Every other keyword - `score`,
 `class_id`, `area` - is a measurement that Filter Shapes and Shape Table can
 use. `colour="red"`, `"#FF8800"` or `(r, g, b)` sets its colour.
+`layer="Scratches"` puts it on that annotation layer of a saved
+picture's `.sann`, for Sirius IV to switch on and off apart - each defect
+on the layer for its type, say.
 
 Shapes arriving on an input are the same classes, in a list with `.width`
 and `.height` of the image they were found in.

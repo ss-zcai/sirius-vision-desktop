@@ -1053,7 +1053,7 @@ Picks one shape from a set, by position or by a measurement.
 
 `shape.style`
 
-Sets the colour, weight, form and labels of a set of shapes.
+Sets the colour, weight, form, labels and annotation layer of a set of shapes.
 
 **Inputs**
 
@@ -1076,6 +1076,7 @@ Sets the colour, weight, form and labels of a set of shapes.
 | Stroke Width | `Number` | Slider | 0.2 to 12 |
 | Labels | `ShapeLabelling` | ComboBox | - |
 | Label Measure | `ShapeMeasure` | ComboBox | - |
+| Layer | `Text` | TextBox | - |
 
 ### Transform Shapes
 

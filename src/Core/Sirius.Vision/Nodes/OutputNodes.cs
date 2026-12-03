@@ -194,6 +194,46 @@ public sealed class ViewerNode : VisionNode, IGrowingPorts
         .Where(port => port.DataType == typeof(ShapeSet) && !IsParameterPort(port))
         .ToArray();
 
+    private string _hiddenShapes = string.Empty;
+
+    /// <summary>
+    /// The shapes sockets not drawn in the viewer's panel, by name -
+    /// "Shapes 2;Shapes 3" - ticked off on the properties panel.
+    /// </summary>
+    /// <remarks>
+    /// How the panel looks while the recipe is built, not what it finds:
+    /// a hidden set is still found, published and saved in a picture's
+    /// <c>.sann</c>, where Sirius IV switches it by its layer.
+    /// </remarks>
+    [Param("Hidden Shapes", Hidden = true)]
+    public string HiddenShapes
+    {
+        get => _hiddenShapes;
+        set => SetParam(ref _hiddenShapes, Normalise(value));
+    }
+
+    /// <summary>Whether the panel draws what comes in on <paramref name="socket"/>.</summary>
+    public bool IsShown(InputPort socket) => !Hidden().Contains(socket.Name);
+
+    /// <summary>Draws, or stops drawing, what comes in on <paramref name="socket"/>.</summary>
+    public void SetShown(InputPort socket, bool shown)
+    {
+        var hidden = Hidden();
+
+        if (shown ? hidden.Remove(socket.Name) : hidden.Add(socket.Name))
+            HiddenShapes = string.Join(";", hidden);
+    }
+
+    private HashSet<string> Hidden() =>
+        new(_hiddenShapes.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), StringComparer.Ordinal);
+
+    /// <summary>Socket names in socket order, each once.</summary>
+    private static string Normalise(string? value) =>
+        string.Join(";", (value ?? string.Empty)
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(name => TryReadSlot(name, out var slot) ? slot : int.MaxValue));
+
     /// <summary>
     /// Keeps exactly one empty shapes socket at the end.
     /// </summary>
@@ -229,6 +269,14 @@ public sealed class ViewerNode : VisionNode, IGrowingPorts
             Grow();
             changed = true;
         }
+
+        // A wire taken away takes its tick with it: the next set wired to
+        // that socket is shown, not hidden by what was there before.
+        var unwired = ShapeInputs.Where(port => !port.IsConnected).Select(port => port.Name).ToHashSet(StringComparer.Ordinal);
+        var hidden = Hidden();
+
+        if (hidden.RemoveWhere(name => unwired.Contains(name) || FindInput(name) is null) > 0)
+            HiddenShapes = string.Join(";", hidden);
 
         return changed;
     }
@@ -299,6 +347,7 @@ public sealed class ViewerNode : VisionNode, IGrowingPorts
         // size draws in the wrong place and looks like a bad fit rather than
         // a wiring mistake.
         var sets = ShapeInputs
+            .Where(IsShown)
             .Select(context.Get<ShapeSet>)
             .Where(set => set is { Count: > 0 })
             .Cast<ShapeSet>()

@@ -82,6 +82,12 @@ pictures and Sirius IV, and controllers.
 - **Sirius IV's layers in a dropdown**, with All, switched in the active
   viewer alone (decision 103); the active viewer marked on its tab and
   remembered.
+- **Features and defects on layers of their own** (decision 104): Shape
+  Style's new **Layer** - "Scratches", "Dents" - puts its shapes on that
+  layer of a saved picture's `.sann`, for Sirius IV to switch; a Python
+  node can give `layer=` too. A published set a viewer draws is written
+  once. In Studio, the Image Viewer's properties tick each wired set of
+  shapes on and off in its panel.
 
 ---
 

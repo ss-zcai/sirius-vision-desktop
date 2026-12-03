@@ -609,6 +609,9 @@ internal static class PythonShapes
 
         if (shape.Colour is { } colour)
             json["colour"] = colour;
+        if (shape.Layer is not null)
+            json["layer"] = shape.Layer;
+
 
         var metrics = new JsonObject();
         foreach (var (name, value) in shape.Metrics)
@@ -664,6 +667,7 @@ internal static class PythonShapes
             {
                 Label = item["label"]?.GetValue<string>(),
                 Colour = item["colour"] is JsonValue colour && colour.TryGetValue<double>(out var argb) ? (uint)argb : null,
+                Layer = (item["layer"] as JsonValue)?.TryGetValue<string>(out var layer) == true && layer.Trim().Length > 0 ? layer.Trim() : null,
                 Metrics = metrics,
             });
         }

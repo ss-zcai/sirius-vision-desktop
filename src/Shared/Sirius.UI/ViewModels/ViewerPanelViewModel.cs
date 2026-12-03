@@ -1037,7 +1037,7 @@ public sealed class ViewerPanelViewModel : ImagePanelViewModel
         var drawn = Drawn(scheduler);
 
         if (drawn.Length == 0)
-            return Source.ShapeInputs.Select(scheduler.GetInput<ShapeSet>).FirstOrDefault(s => s is not null);
+            return Source.ShapeInputs.Where(Source.IsShown).Select(scheduler.GetInput<ShapeSet>).FirstOrDefault(s => s is not null);
 
         if (drawn.Length == 1)
             return drawn[0].Set;
@@ -1050,12 +1050,13 @@ public sealed class ViewerPanelViewModel : ImagePanelViewModel
 
     /// <summary>
     /// The sets that are drawn, in socket order, with the socket each came
-    /// in on: those with shapes in them, and in the frame of the first
-    /// that knows its frame.
+    /// in on: those with shapes in them, not unticked on the properties
+    /// panel, and in the frame of the first that knows its frame.
     /// </summary>
     private (InputPort Socket, ShapeSet Set)[] Drawn(GraphScheduler scheduler)
     {
         var sets = Source.ShapeInputs
+            .Where(Source.IsShown)
             .Select(socket => (Socket: socket, Set: scheduler.GetInput<ShapeSet>(socket)))
             .Where(each => each.Set is { Count: > 0 })
             .Select(each => (each.Socket, Set: each.Set!))

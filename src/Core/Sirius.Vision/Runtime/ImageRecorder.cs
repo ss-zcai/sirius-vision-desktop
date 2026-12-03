@@ -307,24 +307,32 @@ public sealed class ImageRecorder : IInspectionRecorder
         record.Acquired as ImageData ?? record.Viewers.Select(viewer => viewer.Image).OfType<ImageData>().FirstOrDefault();
 
     /// <summary>
-    /// The annotation file for a picture, all but its name: one layer for
-    /// each viewer, and for each published set of shapes, holding what was
-    /// found on this picture - shapes measured on a picture of another size
-    /// would not sit where they belong, and are left out.
+    /// The annotation file for a picture, all but its name: a layer for
+    /// each viewer, and for each published set of shapes no viewer draws,
+    /// holding what was found on this picture - shapes measured on a
+    /// picture of another size would not sit where they belong, and are
+    /// left out.
     /// </summary>
+    /// <remarks>
+    /// A shape given a layer of its own - by Shape Style's Layer - goes on
+    /// that layer instead, and one layer name used by two viewers is one
+    /// layer, so Sirius IV switches Scratches as one, wherever they were
+    /// drawn (decision 104).
+    /// </remarks>
     public static AnnotationFile Describe(InspectionRecord record, ImageData image)
     {
-        var layers = new List<AnnotationLayer>();
+        var layers = new Layers();
+        var drawn = new HashSet<ShapeSet>(ReferenceEqualityComparer.Instance);
 
         foreach (var viewer in record.Viewers)
         {
-            var shapes = viewer.Shapes
-                .Where(set => set.Count > 0 && set.MatchesFrame(image.Width, image.Height))
-                .SelectMany(set => set.Shapes)
-                .ToArray();
+            foreach (var set in viewer.Shapes)
+            {
+                drawn.Add(set);
 
-            if (shapes.Length > 0)
-                layers.Add(new AnnotationLayer(viewer.Name, shapes));
+                if (set.Count > 0 && set.MatchesFrame(image.Width, image.Height))
+                    layers.Add(viewer.Name, set.Shapes);
+            }
         }
 
         var results = new List<KeyValuePair<string, object?>>();
@@ -333,9 +341,14 @@ public sealed class ImageRecorder : IInspectionRecorder
         {
             switch (value)
             {
-                case ShapeSet set when set.Count > 0 && set.MatchesFrame(image.Width, image.Height) &&
-                                       layers.All(layer => layer.Name != name):
-                    layers.Add(new AnnotationLayer(name, set.Shapes));
+                // Drawn by a viewer, it is in already: written again under
+                // its published name, switching it off in one place would
+                // leave it showing from the other.
+                case ShapeSet set when drawn.Contains(set):
+                    break;
+
+                case ShapeSet set when set.Count > 0 && set.MatchesFrame(image.Width, image.Height):
+                    layers.Add(name, set.Shapes);
                     break;
 
                 case double or float or int or long or bool or string:
@@ -366,8 +379,37 @@ public sealed class ImageRecorder : IInspectionRecorder
             NodeErrors = snapshot.NodeErrors,
             Results = results,
             Part = snapshot.Part?.ToArray() ?? [],
-            Layers = layers,
+            Layers = layers.ToList(),
         };
+    }
+
+    /// <summary>Annotation layers by name, in the order each was first used.</summary>
+    private sealed class Layers
+    {
+        private readonly List<(string Name, List<Shape> Shapes)> _layers = [];
+
+        /// <summary>Each shape on its own layer, or else on <paramref name="owner"/>'s.</summary>
+        public void Add(string owner, IEnumerable<Shape> shapes)
+        {
+            foreach (var shape in shapes)
+                For(string.IsNullOrWhiteSpace(shape.Layer) ? owner : shape.Layer.Trim()).Add(shape);
+        }
+
+        private List<Shape> For(string name)
+        {
+            foreach (var layer in _layers)
+            {
+                if (string.Equals(layer.Name, name, StringComparison.OrdinalIgnoreCase))
+                    return layer.Shapes;
+            }
+
+            var shapes = new List<Shape>();
+            _layers.Add((name, shapes));
+            return shapes;
+        }
+
+        public List<AnnotationLayer> ToList() =>
+            _layers.Where(layer => layer.Shapes.Count > 0).Select(layer => new AnnotationLayer(layer.Name, layer.Shapes)).ToList();
     }
 
     // ---- writing, on a thread of its own ---------------------------------------

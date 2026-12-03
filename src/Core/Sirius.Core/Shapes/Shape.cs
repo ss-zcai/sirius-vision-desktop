@@ -147,6 +147,18 @@ public abstract record Shape
     /// </remarks>
     public uint? Colour { get; init; }
 
+    /// <summary>
+    /// The annotation layer the shape is kept on - "Scratches", "Dents" -
+    /// or null for its viewer's own.
+    /// </summary>
+    /// <remarks>
+    /// Given by the Shape Style node, or a custom node, so different
+    /// features or defects can be switched on and off apart in Sirius IV.
+    /// It only groups shapes in a saved picture's <c>.sann</c>: nothing
+    /// draws differently for it.
+    /// </remarks>
+    public string? Layer { get; init; }
+
     /// <summary>The axis-aligned extent, for picking and for fitting a view.</summary>
     public abstract Bounds Bounds { get; }
 
