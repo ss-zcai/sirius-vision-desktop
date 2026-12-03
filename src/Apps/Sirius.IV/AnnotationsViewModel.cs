@@ -33,7 +33,6 @@ public sealed class AnnotationsViewModel : ObservableObject
                 Follow(owner.CurrentTile);
         };
 
-        owner.LayersChanged += (_, _) => Refresh();
         Follow(owner.CurrentTile);
     }
 
@@ -86,7 +85,8 @@ public sealed class AnnotationsViewModel : ObservableObject
         set
         {
             var on = AllLayersShown is null || value != false;
-            _owner.SetLayersShown(Layers.Select(layer => layer.Name), on);
+            _tile?.SetLayersShown(Layers.Select(layer => layer.Name).ToArray(), on);
+            Refresh();
 
             // Said again even when nothing changed, so the box shows the truth rather than WPF's guess.
             OnPropertyChanged(nameof(AllLayersShown));
@@ -131,6 +131,13 @@ public sealed class AnnotationsViewModel : ObservableObject
             if (_tile is not null)
                 _tile.SelectedShapeIndex = value;
         }
+    }
+
+    /// <summary>One layer switched, in the active viewer alone.</summary>
+    internal void Switch(string layer, bool shown)
+    {
+        _tile?.SetLayersShown([layer], shown);
+        Refresh();
     }
 
     private void Follow(TileViewModel? tile)
@@ -180,14 +187,14 @@ public sealed class AnnotationsViewModel : ObservableObject
         if (same)
         {
             for (var i = 0; i < layers.Count; i++)
-                Layers[i].Update(layers[i].Shapes.Count, _owner.IsLayerShown(layers[i].Name));
+                Layers[i].Update(layers[i].Shapes.Count, _tile?.IsLayerShown(layers[i].Name) ?? true);
         }
         else
         {
             Layers.Clear();
 
             foreach (var layer in layers)
-                Layers.Add(new LayerToggle(_owner, layer.Name, layer.Shapes.Count));
+                Layers.Add(new LayerToggle(this, layer.Name, layer.Shapes.Count, _tile?.IsLayerShown(layer.Name) ?? true));
         }
 
         OnPropertyChanged(nameof(HasLayers));
@@ -203,19 +210,19 @@ public sealed class AnnotationsViewModel : ObservableObject
     }
 }
 
-/// <summary>A layer of the picture's annotations, with how many shapes, drawn or not.</summary>
+/// <summary>A layer of the active picture's annotations, with how many shapes, drawn or not in its viewer.</summary>
 public sealed class LayerToggle : ObservableObject
 {
-    private readonly BrowserViewModel _owner;
+    private readonly AnnotationsViewModel _panel;
     private int _count;
     private bool _shown;
 
-    internal LayerToggle(BrowserViewModel owner, string name, int count)
+    internal LayerToggle(AnnotationsViewModel panel, string name, int count, bool shown)
     {
-        _owner = owner;
+        _panel = panel;
         Name = name;
         _count = count;
-        _shown = owner.IsLayerShown(name);
+        _shown = shown;
     }
 
     public string Name { get; }
@@ -230,7 +237,7 @@ public sealed class LayerToggle : ObservableObject
         set
         {
             if (SetProperty(ref _shown, value))
-                _owner.SetLayerShown(Name, value);
+                _panel.Switch(Name, value);
         }
     }
 

@@ -382,6 +382,14 @@
                     <StackPanel Orientation="Horizontal"
                                 DataContext="{Binding Content.Content}"
                                 ToolTip="{Binding Details}">
+                        <!-- The active viewer: the Annotations panel shows it, and switches its layers. -->
+                        <Ellipse Width="7"
+                                 Height="7"
+                                 Margin="0,0,6,0"
+                                 VerticalAlignment="Center"
+                                 Fill="{StaticResource Accent}"
+                                 ToolTip="The active viewer: the Annotations panel shows its picture, and switches its layers"
+                                 Visibility="{Binding IsCurrent, Converter={StaticResource BoolToVisibility}}" />
                         <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                         <Border Style="{StaticResource VerdictBadge}">
                             <TextBlock Text="{Binding Verdict}" FontSize="10" FontWeight="SemiBold" Foreground="White" />

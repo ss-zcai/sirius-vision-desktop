@@ -128,6 +128,11 @@ public sealed class BrowserViewModel : ObservableObject
         SaveCommand = new RelayCommand(() => Save(), () => HasUnsavedChanges);
         ReadSettings();
         ArrangeTiles();
+
+        // The viewer active when it was closed, if the layout still has it.
+        if (_savedViewer >= 1 && _savedViewer <= Tiles.Count)
+            Mark(Tiles[_savedViewer - 1]);
+
         Annotations = new AnnotationsViewModel(this);
     }
 
@@ -1026,7 +1031,9 @@ public sealed class BrowserViewModel : ObservableObject
 
         // The panel's viewer gone with the layout: it follows the first.
         if (_current is null || !Tiles.Contains(_current))
-            CurrentTile = Tiles.FirstOrDefault();
+        {
+            Mark(Tiles.FirstOrDefault());
+        }
 
         OnPropertyChanged(nameof(Columns));
         OnPropertyChanged(nameof(Rows));
@@ -1229,13 +1236,16 @@ public sealed class BrowserViewModel : ObservableObject
 
     // ---- the Annotations panel, and layers on and off (F20b) ----------------------------
 
-    private readonly HashSet<string> _hiddenLayers = new(StringComparer.OrdinalIgnoreCase);
     private TileViewModel? _current;
 
     /// <summary>What the viewer last clicked shows: its picture's results and shapes, as tables.</summary>
     public AnnotationsViewModel Annotations { get; }
 
-    /// <summary>The viewer last clicked, or made active; the first when none has been.</summary>
+    /// <summary>
+    /// The active viewer: the one last clicked, or made active - remembered
+    /// between sessions - the first when none has been. The Annotations
+    /// panel shows its picture, and its layers are switched there.
+    /// </summary>
     public TileViewModel? CurrentTile
     {
         get => _current;
@@ -1244,38 +1254,37 @@ public sealed class BrowserViewModel : ObservableObject
             if (value is not null && !Tiles.Contains(value))
                 return;
 
-            SetProperty(ref _current, value);
+            var was = _current;
+
+            if (!SetProperty(ref _current, value))
+                return;
+
+            if (was is not null)
+                was.IsCurrent = false;
+
+            if (value is not null)
+                value.IsCurrent = true;
+
+            SaveSettings();
         }
     }
 
-    /// <summary>
-    /// Whether a layer is drawn. Switched by name, for every viewer and
-    /// every picture after - the same viewer's shapes compared across
-    /// pictures - until switched on again. Not kept between sessions.
-    /// </summary>
-    public bool IsLayerShown(string layer) => !_hiddenLayers.Contains(layer);
+    /// <summary>The active viewer's number when the settings were read: made active again once the viewers are.</summary>
+    private int _savedViewer = 1;
 
-    public void SetLayerShown(string layer, bool shown) => SetLayersShown([layer], shown);
-
-    /// <summary>Several layers switched at once - All - the viewers drawn again once.</summary>
-    public void SetLayersShown(IEnumerable<string> layers, bool shown)
+    /// <summary>A viewer made the active one without saving the settings - while they are being read, or a layout taking it away.</summary>
+    private void Mark(TileViewModel? tile)
     {
-        var changed = false;
+        if (_current is not null)
+            _current.IsCurrent = false;
 
-        foreach (var layer in layers)
-            changed |= shown ? _hiddenLayers.Remove(layer) : _hiddenLayers.Add(layer);
+        _current = tile;
 
-        if (!changed)
-            return;
+        if (tile is not null)
+            tile.IsCurrent = true;
 
-        foreach (var tile in Tiles)
-            tile.LayersChanged();
-
-        LayersChanged?.Invoke(this, EventArgs.Empty);
+        OnPropertyChanged(nameof(CurrentTile));
     }
-
-    /// <summary>A layer was switched on or off.</summary>
-    public event EventHandler? LayersChanged;
 
     // ---- annotations exported as CSV ----------------------------------------------------
 
@@ -1541,10 +1550,28 @@ public sealed class BrowserViewModel : ObservableObject
     /// The shapes to draw on a picture: its annotation file's layers that
     /// are switched on, as the viewers show them.
     /// </summary>
-    internal ShapeSet? ShapesToDraw(AnnotationFile? annotations, int width, int height) =>
-        annotations is null
-            ? null
-            : TileViewModel.Frame(annotations, annotations.Layers.Where(layer => IsLayerShown(layer.Name)).ToArray(), width, height);
+    internal ShapeSet? ShapesToDraw(ImageFileItem picture, AnnotationFile? annotations, int width, int height)
+    {
+        if (annotations is null)
+            return null;
+
+        var viewer = ViewerFor(picture);
+        return TileViewModel.Frame(annotations, annotations.Layers.Where(layer => viewer?.IsLayerShown(layer.Name) ?? true).ToArray(), width, height);
+    }
+
+    /// <summary>
+    /// The viewer whose layer switches a picture is drawn with: the one
+    /// showing it, or else the one at its place in its set - where it is
+    /// shown when its set is - or else the first.
+    /// </summary>
+    internal TileViewModel? ViewerFor(ImageFileItem picture)
+    {
+        if (Tiles.FirstOrDefault(tile => tile.File is { } file && string.Equals(file.Path, picture.Path, StringComparison.OrdinalIgnoreCase)) is { } showing)
+            return showing;
+
+        var place = Math.Max(0, picture.Set.ToList().IndexOf(picture));
+        return Tiles.Count == 0 ? null : Tiles[Math.Min(place, Tiles.Count - 1)];
+    }
 
     /// <summary>
     /// Each picture with its annotations drawn on - the layers switched on,
@@ -1580,7 +1607,7 @@ public sealed class BrowserViewModel : ObservableObject
                     }
 
                     var measurements = UnsavedFor(picture) ?? loaded.Annotations?.Measurements ?? [];
-                    var drawn = draw(image, ShapesToDraw(loaded.Annotations, image.PixelWidth, image.PixelHeight), measurements);
+                    var drawn = draw(image, ShapesToDraw(picture, loaded.Annotations, image.PixelWidth, image.PixelHeight), measurements);
 
                     await Task.Run(() =>
                     {
@@ -1754,6 +1781,7 @@ public sealed class BrowserViewModel : ObservableObject
             _match = settings.Match is { } match && Enum.IsDefined(match.Mode) && match.Problem() is null ? match : MatchRule.Off;
             _syncViews = settings.SyncViews;
             _includeSubfolders = settings.IncludeSubfolders;
+            _savedViewer = settings.Viewer;
             LastFolder = settings.Folder is { } folder && Directory.Exists(folder) ? folder : null;
             _recentTargets.AddRange((settings.RecentTargets ?? []).Where(target => !string.IsNullOrWhiteSpace(target)).Take(RecentTargetCount));
         }
@@ -1781,6 +1809,7 @@ public sealed class BrowserViewModel : ObservableObject
                 SyncViews = _syncViews,
                 Descending = _descending,
                 IncludeSubfolders = _includeSubfolders,
+                Viewer = _current?.Number ?? 1,
                 RecentTargets = _recentTargets.Count == 0 ? null : [.. _recentTargets],
             }));
         }
@@ -1819,6 +1848,10 @@ public sealed class BrowserViewModel : ObservableObject
         /// <summary>Folders pictures were last copied or moved to, the latest first.</summary>
         [JsonPropertyName("recentTargets")]
         public List<string>? RecentTargets { get; set; }
+
+        /// <summary>The active viewer's number: the panel shows it again when reopened.</summary>
+        [JsonPropertyName("viewer")]
+        public int Viewer { get; set; } = 1;
     }
 }
 

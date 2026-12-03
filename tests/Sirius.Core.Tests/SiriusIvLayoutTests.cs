@@ -45,9 +45,11 @@ public sealed class SiriusIvLayoutTests : IDisposable
 
     private string LayoutFile => Path.Combine(_folder, "settings", "iv-layout.xml");
 
+    private string SettingsFile => Path.Combine(_folder, "settings", "sirius-iv.json");
+
     private ViewerWindow Window()
     {
-        var model = new BrowserViewModel { Layout = ViewerLayout.Four };
+        var model = new BrowserViewModel(SettingsFile) { Layout = ViewerLayout.Four };
         WpfTestHost.Wait(model.OpenAsync(_folder));
 
         var window = new ViewerWindow(model)
@@ -128,6 +130,48 @@ public sealed class SiriusIvLayoutTests : IDisposable
                 second.ResetLayout();
                 Assert.NotSame(second.Panel("files")!.Parent.Parent, second.Panel("annotations")!.Parent.Parent);
                 ViewersInTheirGrid(second);
+            }
+            finally
+            {
+                second.Close();
+                WpfTestHost.Settle(second.Dispatcher);
+            }
+        });
+    }
+
+    /// <summary>
+    /// The viewer active when the window closed is active when it opens:
+    /// the panel follows it, its tab is lit and marked - not whichever
+    /// AvalonDock lit as the tabs were built.
+    /// </summary>
+    [Fact]
+    public void The_active_viewer_is_active_again_when_opened()
+    {
+        WpfTestHost.OnStaThread(() =>
+        {
+            WpfTestHost.EnsureApplicationResources();
+            var first = Window();
+            var model = (BrowserViewModel)first.DataContext;
+            model.CurrentTile = model.Tiles[3];
+            first.Close();
+            WpfTestHost.Settle(first.Dispatcher);
+
+            var second = Window();
+
+            try
+            {
+                var reopened = (BrowserViewModel)second.DataContext;
+                Assert.Equal(4, reopened.CurrentTile!.Number);
+                Assert.Same(reopened.CurrentTile, reopened.Annotations.Tile);
+                Assert.Equal([false, false, false, true], reopened.Tiles.Select(tile => tile.IsCurrent));
+                Assert.True(ReferenceEquals(second.ViewerTabs[3], second.Docking.Layout.LastFocusedDocument),
+                    $"lit: {second.ViewerTabs.ToList().IndexOf((AvalonDock.Layout.LayoutDocument)second.Docking.Layout.LastFocusedDocument!) + 1}, active: {second.ViewerTabs.Select((tab, i) => tab.IsActive ? i + 1 : 0).Max()}, selected: {string.Join(",", second.ViewerTabs.Select(tab => tab.IsSelected))}");
+
+                // A tab made active by the user from here on: the panel follows it.
+                second.ViewerTabs[1].IsActive = true;
+                WpfTestHost.Settle(second.Dispatcher);
+                Assert.Equal(2, reopened.CurrentTile!.Number);
+                Assert.Equal([false, true, false, false], reopened.Tiles.Select(tile => tile.IsCurrent));
             }
             finally
             {

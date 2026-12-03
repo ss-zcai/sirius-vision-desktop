@@ -29,6 +29,9 @@ public partial class ViewerWindow : Window
     private readonly BrowserViewModel _model;
     private bool _choosing;
 
+    /// <summary>The window laid out and its folder open: a tab made active is the user's doing from here.</summary>
+    private bool _started;
+
     public ViewerWindow(BrowserViewModel model)
     {
         InitializeComponent();
@@ -46,10 +49,13 @@ public partial class ViewerWindow : Window
         ArrangeViewerTabs();
         model.TilesArranged += (_, _) => ArrangeViewerTabs();
 
-        // The Annotations panel follows the viewer whose tab is made active.
+        // The Annotations panel follows the viewer whose tab is made active -
+        // by the user, not by AvalonDock lighting one as the tabs are built
+        // at the start, which made the panel follow another viewer than the
+        // one active when the window was closed.
         Docking.ActiveContentChanged += (_, _) =>
         {
-            if (Docking.ActiveContent is ContentControl { Content: TileViewModel tile })
+            if (_started && Docking.ActiveContent is ContentControl { Content: TileViewModel tile })
                 _model.CurrentTile = tile;
         };
 
@@ -111,9 +117,16 @@ public partial class ViewerWindow : Window
         if (!open && start is not null && (Directory.Exists(start) || File.Exists(start)))
             await _model.OpenAsync(start);
 
-        // The panel and the lit tab on the same viewer; then the list has the keys, as before.
-        ActivateCurrentTab();
-        _ = Dispatcher.BeginInvoke(() => FileList.Focus(), System.Windows.Threading.DispatcherPriority.ContextIdle);
+        // The panel and the lit tab on the same viewer - the one active when
+        // the window was closed - then the list has the keys, as before.
+        // Once AvalonDock has settled: it lights a tab of its own as the
+        // panes are first shown, after this method has run.
+        _ = Dispatcher.BeginInvoke(() =>
+        {
+            ActivateCurrentTab();
+            _started = true;
+            FileList.Focus();
+        }, System.Windows.Threading.DispatcherPriority.ContextIdle);
     }
 
     private void OnFilesSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)

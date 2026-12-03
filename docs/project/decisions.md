@@ -4081,3 +4081,22 @@ The open questions, answered the same day:
 Proposed with it, for review: the batch as controller workflow steps
 (Start, Continue and End Batch) and screen buttons; a batch record kept
 on disk beside the counts; `"batch"` in each `.sann`.
+
+## 103. Sirius IV: layers switched in the active viewer alone
+
+3 December 2026. Decision 85 switched a layer off in every viewer and on
+every picture after. The user, comparing a set side by side: "I think we
+only need to deal with the active image" - unticking All in the layers
+dropdown hid the other viewers' shapes too, and on opening, the panel
+followed a viewer other than the one last used.
+
+- **Per viewer.** Each viewer keeps the layers switched off in it, and
+  keeps them as it steps to the next picture - in a matched set, the same
+  camera's view - until switched on again. Another viewer's are its own.
+  The dropdown lists the active picture's layers only.
+- **The active viewer** - the one the Annotations panel shows, and whose
+  layers it switches - has a dot on its tab, is remembered between
+  sessions, and is made active again when the window opens, after
+  AvalonDock has lit a tab of its own as the panes are first shown.
+- **Export Drawn** draws a picture with the switches of the viewer
+  showing it, or else of the viewer at its place in its set.

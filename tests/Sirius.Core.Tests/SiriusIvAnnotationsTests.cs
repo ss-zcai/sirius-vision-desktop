@@ -140,7 +140,7 @@ public sealed class SiriusIvAnnotationsTests : IDisposable
     }
 
     [Fact]
-    public void A_layer_switched_off_goes_from_every_viewer_and_every_picture_after()
+    public void A_layer_switched_off_goes_from_the_active_viewer_and_its_pictures_after()
     {
         WpfTestHost.OnStaThread(() =>
         {
@@ -154,17 +154,19 @@ public sealed class SiriusIvAnnotationsTests : IDisposable
 
             panel.Layers.Single(layer => layer.Name == "Holes").IsShown = false;
 
-            // Gone from both viewers, and from the table; nothing left picked.
+            // Gone from the active viewer and the table; nothing left picked.
+            // The other viewer is its own: still drawn there.
             Assert.Single(model.Tiles[0].Shapes!.Shapes);
-            Assert.Single(model.Tiles[1].Shapes!.Shapes);
+            Assert.Equal(2, model.Tiles[1].Shapes!.Shapes.Count);
             Assert.Equal("Shapes (1)", panel.ShapesHeader);
             Assert.Equal(-1, model.Tiles[0].SelectedShapeIndex);
-            Assert.False(model.IsLayerShown("holes"));
+            Assert.False(model.Tiles[0].IsLayerShown("holes"));
+            Assert.True(model.Tiles[1].IsLayerShown("Holes"));
 
             // Still listed, to switch on again - with its count.
             Assert.Equal(["Main View (1)", "Holes (2)"], panel.Layers.Select(layer => layer.Text));
 
-            // The next picture: still off; the toggles kept.
+            // The next picture in the same viewer: still off; the toggles kept.
             var toggle = panel.Layers[1];
             model.Choose([model.Files[1]]);
             WpfTestHost.PumpUntil(() => model.Tiles.All(tile => !tile.IsLoading));
@@ -260,7 +262,8 @@ public sealed class SiriusIvAnnotationsTests : IDisposable
                 Measurements = [new Sirius.Core.Graph.MeasurementRecord("PointToPoint", [new Point2(20, 85), new Point2(90, 85)], "#FFFF0000", null)],
             }.Save(first.AnnotationPath);
 
-            model.SetLayerShown("Holes", false);
+            // Switched off in the first viewer, which the first picture is in.
+            model.Tiles[0].SetLayersShown(["Holes"], false);
 
             var drawer = new ImageViewer();
             drawer.Measure(new System.Windows.Size(800, 600));
@@ -488,18 +491,18 @@ public sealed class SiriusIvAnnotationsTests : IDisposable
             Assert.All(panel.Layers, layer => Assert.True(layer.IsShown));
             Assert.Equal(3, tile.Shapes!.Count);
 
-            // Clicked when all on: all off, in every viewer.
+            // Clicked when all on: all off, in the active viewer.
             panel.AllLayersShown = false;
             Assert.False(panel.AllLayersShown);
             Assert.Equal("No layers", panel.LayersSummary);
             Assert.All(panel.Layers, layer => Assert.False(layer.IsShown));
             Assert.Empty(panel.Shapes.Rows);
-            Assert.False(model.IsLayerShown("Main View"));
+            Assert.False(tile.IsLayerShown("Main View"));
 
             // And on again.
             panel.AllLayersShown = true;
             Assert.True(panel.AllLayersShown);
-            Assert.True(model.IsLayerShown("Holes"));
+            Assert.True(tile.IsLayerShown("Holes"));
         });
     }
 

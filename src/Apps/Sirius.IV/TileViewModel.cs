@@ -253,7 +253,39 @@ public sealed class TileViewModel : ObservableObject
 
     /// <summary>The annotation file's layers switched on, in its order: what <see cref="Shapes"/> draws.</summary>
     public IReadOnlyList<AnnotationLayer> ShownLayers =>
-        _annotations?.Layers.Where(layer => _owner?.IsLayerShown(layer.Name) ?? true).ToArray() ?? [];
+        _annotations?.Layers.Where(layer => IsLayerShown(layer.Name)).ToArray() ?? [];
+
+    /// <summary>
+    /// The layers switched off in this viewer, by name - kept as it steps
+    /// to the next picture, which is usually the same camera's view, until
+    /// switched on again. Another viewer's are its own. Not kept between
+    /// sessions.
+    /// </summary>
+    private readonly HashSet<string> _hiddenLayers = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Whether this viewer draws a layer.</summary>
+    public bool IsLayerShown(string layer) => !_hiddenLayers.Contains(layer);
+
+    /// <summary>Layers switched on or off in this viewer alone - All, or one - drawn again once.</summary>
+    public void SetLayersShown(IEnumerable<string> layers, bool shown)
+    {
+        var changed = false;
+
+        foreach (var layer in layers)
+            changed |= shown ? _hiddenLayers.Remove(layer) : _hiddenLayers.Add(layer);
+
+        if (changed)
+            LayersChanged();
+    }
+
+    private bool _isCurrent;
+
+    /// <summary>The viewer the Annotations panel shows and its layers switch: its tab is marked.</summary>
+    public bool IsCurrent
+    {
+        get => _isCurrent;
+        internal set => SetProperty(ref _isCurrent, value);
+    }
 
     /// <summary>A layer switched on or off: drawn again, and nothing left picked.</summary>
     internal void LayersChanged()

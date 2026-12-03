@@ -79,6 +79,9 @@ pictures and Sirius IV, and controllers.
 - **Sirius IV keeps its panels where they were put** - the Annotations
   panel docked under the file list, say - and View > Reset Panel Layout
   puts them back.
+- **Sirius IV's layers in a dropdown**, with All, switched in the active
+  viewer alone (decision 103); the active viewer marked on its tab and
+  remembered.
 
 ---
 
