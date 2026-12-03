@@ -459,9 +459,54 @@ public sealed class SiriusIvAnnotationsTests : IDisposable
     }
 
     /// <summary>
-    /// Docked narrow, under the file list: the layers' switches wrap onto
-    /// lines of their own rather than run off the panel's edge, where they
-    /// could not be reached.
+    /// The layers' dropdown: All ticked when every layer is drawn, cleared
+    /// when none, between otherwise; clicked from between, all on.
+    /// </summary>
+    [Fact]
+    public void All_switches_every_layer_and_says_when_some_are_off()
+    {
+        WpfTestHost.OnStaThread(() =>
+        {
+            var model = Open(Pictures());
+            model.Choose([model.Files[0]]);
+            WpfTestHost.PumpUntil(() => model.Tiles.All(tile => !tile.IsLoading));
+
+            var panel = model.Annotations;
+            var tile = model.Tiles[0];
+            Assert.Equal(2, panel.Layers.Count);
+            Assert.True(panel.AllLayersShown);
+            Assert.Equal("All 2 layers", panel.LayersSummary);
+
+            // One off: between.
+            panel.Layers[1].IsShown = false;
+            Assert.Null(panel.AllLayersShown);
+            Assert.Equal("1 of 2 layers", panel.LayersSummary);
+
+            // Clicked from between - WPF's box would send false - all on.
+            panel.AllLayersShown = false;
+            Assert.True(panel.AllLayersShown);
+            Assert.All(panel.Layers, layer => Assert.True(layer.IsShown));
+            Assert.Equal(3, tile.Shapes!.Count);
+
+            // Clicked when all on: all off, in every viewer.
+            panel.AllLayersShown = false;
+            Assert.False(panel.AllLayersShown);
+            Assert.Equal("No layers", panel.LayersSummary);
+            Assert.All(panel.Layers, layer => Assert.False(layer.IsShown));
+            Assert.Empty(panel.Shapes.Rows);
+            Assert.False(model.IsLayerShown("Main View"));
+
+            // And on again.
+            panel.AllLayersShown = true;
+            Assert.True(panel.AllLayersShown);
+            Assert.True(model.IsLayerShown("Holes"));
+        });
+    }
+
+    /// <summary>
+    /// Docked narrow, under the file list: the layers' dropdown is still on
+    /// the panel, not run off its edge where it could not be reached, and
+    /// opened it lists every layer.
     /// </summary>
     [Fact]
     public void Docked_narrow_every_layer_switch_is_still_on_the_panel()
@@ -502,15 +547,35 @@ public sealed class SiriusIvAnnotationsTests : IDisposable
                 var header = (System.Windows.FrameworkElement)window.FindName("AnnotationsHeader");
                 Assert.InRange(header.ActualWidth, 150, 320);
 
-                var switches = Descendants((System.Windows.DependencyObject)window.FindName("LayerToggles")).OfType<System.Windows.Controls.CheckBox>().ToArray();
-                Assert.Equal(2, switches.Length);
+                var button = (System.Windows.Controls.Primitives.ToggleButton)window.FindName("LayersButton");
+                var place = button.TransformToAncestor(header).TransformBounds(new System.Windows.Rect(0, 0, button.ActualWidth, button.ActualHeight));
+                Assert.True(button.ActualWidth > 0 && place.Right <= header.ActualWidth + 0.5 && place.Bottom <= header.ActualHeight + 0.5,
+                    $"the layers' dropdown at {place} in a header {header.ActualWidth} × {header.ActualHeight}");
 
-                foreach (var box in switches)
-                {
-                    var place = box.TransformToAncestor(header).TransformBounds(new System.Windows.Rect(0, 0, box.ActualWidth, box.ActualHeight));
-                    Assert.True(place.Right <= header.ActualWidth + 0.5 && place.Bottom <= header.ActualHeight + 0.5,
-                        $"{box.Content} at {place} in a header {header.ActualWidth} × {header.ActualHeight}");
-                }
+                // Opened: All, then a box for each layer.
+                button.IsChecked = true;
+                WpfTestHost.Settle(window.Dispatcher);
+                Assert.True(((System.Windows.Controls.Primitives.Popup)window.FindName("LayersPopup")).IsOpen);
+
+                var switches = Descendants((System.Windows.DependencyObject)window.FindName("LayerToggles")).OfType<System.Windows.Controls.CheckBox>().ToArray();
+                Assert.Equal(["Main View (1)", "Holes (2)"], switches.Select(box => (string)box.Content));
+                var all = (System.Windows.Controls.CheckBox)window.FindName("AllLayers");
+                Assert.True(all.IsChecked);
+
+                // One off: All shows between; clicked, every layer on and All ticked.
+                model.Annotations.Layers[1].IsShown = false;
+                WpfTestHost.Settle(window.Dispatcher);
+                Assert.Null(all.IsChecked);
+                Assert.Equal("1 of 2 layers", model.Annotations.LayersSummary);
+
+                ((System.Windows.Automation.Provider.IToggleProvider)new System.Windows.Automation.Peers.CheckBoxAutomationPeer(all)
+                    .GetPattern(System.Windows.Automation.Peers.PatternInterface.Toggle)).Toggle();
+                WpfTestHost.Settle(window.Dispatcher);
+
+                Assert.True(all.IsChecked);
+                Assert.All(model.Annotations.Layers, layer => Assert.True(layer.IsShown));
+
+                button.IsChecked = false;
             }
             finally
             {

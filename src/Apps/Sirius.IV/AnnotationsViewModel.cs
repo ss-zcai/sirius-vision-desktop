@@ -69,6 +69,44 @@ public sealed class AnnotationsViewModel : ObservableObject
 
     public bool HasLayers => Layers.Count > 0;
 
+    /// <summary>
+    /// The dropdown's All: true when every layer is drawn, false when none,
+    /// null between. Set, every layer goes on or off. From between, a click
+    /// puts them all on - as such a box usually does - though WPF's own
+    /// check box would go to off.
+    /// </summary>
+    public bool? AllLayersShown
+    {
+        get
+        {
+            var shown = Layers.Count(layer => layer.IsShown);
+            return shown == Layers.Count ? true : shown == 0 ? false : null;
+        }
+
+        set
+        {
+            var on = AllLayersShown is null || value != false;
+            _owner.SetLayersShown(Layers.Select(layer => layer.Name), on);
+
+            // Said again even when nothing changed, so the box shows the truth rather than WPF's guess.
+            OnPropertyChanged(nameof(AllLayersShown));
+            OnPropertyChanged(nameof(LayersSummary));
+        }
+    }
+
+    /// <summary>The dropdown's face: "All layers", "3 of 5 layers", "No layers".</summary>
+    public string LayersSummary
+    {
+        get
+        {
+            var shown = Layers.Count(layer => layer.IsShown);
+
+            return shown == Layers.Count ? $"All {Layers.Count} layer{(Layers.Count == 1 ? string.Empty : "s")}"
+                : shown == 0 ? "No layers"
+                : $"{shown} of {Layers.Count} layers";
+        }
+    }
+
     /// <summary>Whether the picture has an annotation file to show.</summary>
     public bool HasAnnotations => _tile?.Annotations is not null;
 
@@ -153,6 +191,8 @@ public sealed class AnnotationsViewModel : ObservableObject
         }
 
         OnPropertyChanged(nameof(HasLayers));
+        OnPropertyChanged(nameof(AllLayersShown));
+        OnPropertyChanged(nameof(LayersSummary));
         OnPropertyChanged(nameof(Caption));
         OnPropertyChanged(nameof(Verdict));
         OnPropertyChanged(nameof(HasAnnotations));

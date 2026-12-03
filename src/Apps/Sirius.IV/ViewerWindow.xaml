@@ -713,26 +713,96 @@
                                                            MaxWidth="420"
                                                            Foreground="{StaticResource Text.Primary}" />
                                             </DockPanel>
-                                            <DockPanel VerticalAlignment="Center"
-                                                       Visibility="{Binding HasLayers, Converter={StaticResource BoolToVisibility}}">
-                                                <TextBlock DockPanel.Dock="Left" Text="Layers:" Margin="0,2,6,2" VerticalAlignment="Top" Foreground="{StaticResource Text.Secondary}" />
-                                                <ItemsControl x:Name="LayerToggles" ItemsSource="{Binding Layers}">
-                                                    <ItemsControl.ItemsPanel>
-                                                        <ItemsPanelTemplate>
-                                                            <WrapPanel Orientation="Horizontal" />
-                                                        </ItemsPanelTemplate>
-                                                    </ItemsControl.ItemsPanel>
-                                                    <ItemsControl.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <CheckBox Content="{Binding Text}"
-                                                                      IsChecked="{Binding IsShown}"
-                                                                      Margin="0,2,12,2"
-                                                                      VerticalAlignment="Center"
-                                                                      ToolTip="Draw this layer - in every viewer, on every picture" />
-                                                        </DataTemplate>
-                                                    </ItemsControl.ItemTemplate>
-                                                </ItemsControl>
-                                            </DockPanel>
+                                            <!--
+                                                The layers, in a dropdown: one line however many there
+                                                are. All at the top - ticked, cleared, or between.
+                                            -->
+                                            <StackPanel Orientation="Horizontal"
+                                                        Margin="0,2,0,2"
+                                                        VerticalAlignment="Center"
+                                                        Visibility="{Binding HasLayers, Converter={StaticResource BoolToVisibility}}">
+                                                <TextBlock Text="Layers:" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{StaticResource Text.Secondary}" />
+                                                <Grid>
+                                                    <ToggleButton x:Name="LayersButton"
+                                                                  MinWidth="150"
+                                                                  MinHeight="24"
+                                                                  Focusable="True"
+                                                                  ToolTip="Which layers are drawn - in every viewer, on every picture">
+                                                        <ToggleButton.Template>
+                                                            <ControlTemplate TargetType="ToggleButton">
+                                                                <Border x:Name="Bd"
+                                                                        Background="#1A1B1E"
+                                                                        BorderBrush="{StaticResource Surface.Border}"
+                                                                        BorderThickness="1"
+                                                                        Padding="6,3,8,3">
+                                                                    <DockPanel>
+                                                                        <Path DockPanel.Dock="Right"
+                                                                              Margin="10,0,0,0"
+                                                                              VerticalAlignment="Center"
+                                                                              Data="M 0 0 L 4 4 L 8 0 Z"
+                                                                              Fill="{StaticResource Text.Secondary}" />
+                                                                        <ContentPresenter VerticalAlignment="Center" />
+                                                                    </DockPanel>
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                                                    </Trigger>
+                                                                    <Trigger Property="IsChecked" Value="True">
+                                                                        <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </ToggleButton.Template>
+                                                        <ToggleButton.Style>
+                                                            <!-- Open: a click on the button closes the list, rather than closing and opening it again. -->
+                                                            <Style TargetType="ToggleButton">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsOpen, ElementName=LayersPopup}" Value="True">
+                                                                        <Setter Property="IsHitTestVisible" Value="False" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </ToggleButton.Style>
+                                                        <TextBlock Text="{Binding LayersSummary}" Foreground="{StaticResource Text.Primary}" />
+                                                    </ToggleButton>
+
+                                                    <Popup x:Name="LayersPopup"
+                                                           PlacementTarget="{Binding ElementName=LayersButton}"
+                                                           Placement="Bottom"
+                                                           StaysOpen="False"
+                                                           AllowsTransparency="True"
+                                                           IsOpen="{Binding IsChecked, ElementName=LayersButton, Mode=TwoWay}">
+                                                        <Border Background="#1A1B1E"
+                                                                BorderBrush="{StaticResource Surface.Border}"
+                                                                BorderThickness="1"
+                                                                Padding="8,6"
+                                                                MinWidth="{Binding ActualWidth, ElementName=LayersButton}">
+                                                            <StackPanel>
+                                                                <CheckBox x:Name="AllLayers"
+                                                                          Content="All"
+                                                                          FontWeight="SemiBold"
+                                                                          Margin="0,2,0,6"
+                                                                          IsChecked="{Binding AllLayersShown}"
+                                                                          ToolTip="Every layer on - or, when all are on, off" />
+                                                                <Separator Margin="0,0,0,4" />
+                                                                <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
+                                                                    <ItemsControl x:Name="LayerToggles" ItemsSource="{Binding Layers}">
+                                                                        <ItemsControl.ItemTemplate>
+                                                                            <DataTemplate>
+                                                                                <CheckBox Content="{Binding Text}"
+                                                                                          IsChecked="{Binding IsShown}"
+                                                                                          Margin="0,2,12,2"
+                                                                                          ToolTip="Draw this layer - in every viewer, on every picture" />
+                                                                            </DataTemplate>
+                                                                        </ItemsControl.ItemTemplate>
+                                                                    </ItemsControl>
+                                                                </ScrollViewer>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </Popup>
+                                                </Grid>
+                                            </StackPanel>
                                         </WrapPanel>
                                     </DockPanel>
 

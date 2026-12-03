@@ -1255,9 +1255,17 @@ public sealed class BrowserViewModel : ObservableObject
     /// </summary>
     public bool IsLayerShown(string layer) => !_hiddenLayers.Contains(layer);
 
-    public void SetLayerShown(string layer, bool shown)
+    public void SetLayerShown(string layer, bool shown) => SetLayersShown([layer], shown);
+
+    /// <summary>Several layers switched at once - All - the viewers drawn again once.</summary>
+    public void SetLayersShown(IEnumerable<string> layers, bool shown)
     {
-        if (!(shown ? _hiddenLayers.Remove(layer) : _hiddenLayers.Add(layer)))
+        var changed = false;
+
+        foreach (var layer in layers)
+            changed |= shown ? _hiddenLayers.Remove(layer) : _hiddenLayers.Add(layer);
+
+        if (!changed)
             return;
 
         foreach (var tile in Tiles)
