@@ -2,9 +2,17 @@
 
 What is left to do, in a proposed order, for review. `roadmap.md` says
 where the product stands; this says what could come next. Updated
-1 December 2026.
+3 December 2026.
 
-**Since the last update** (30 November - 1 December):
+**Since the last update** (3 December):
+
+- **Studio+ annotation layers** (decisions 104-106): Shape Style's
+  Layer; the Image Viewer's properties tick, colour and layer each wire,
+  and what is ticked is what is saved and shown.
+- **F35, the film strip** designed (decision 107, `runtime-design.md`
+  section 17).
+
+**Before that** (30 November - 1 December):
 
 - **Sirius IV** says how far a large folder has got: the list empties at
   once and a ring in its middle fills as the folder is read.
@@ -259,7 +267,7 @@ from you before they start.
     Kept folder.
   - ~~**F20d. Failed and one pass in N**~~ - dropped 22 November: lines
     keep all pictures or the failures; a good one is kept by hand, from a
-    strip of recent pictures on the running screen if one comes.
+    strip of recent pictures on the running screen: F35's Keep.
   - ~~**F20f. Copy and Move to a folder in Sirius IV**~~ - done 22
     November 2026 (decision 89): To Folder on the toolbar and on
     right-click, each picture's `.sann` going with it, the folder dialog
@@ -276,6 +284,16 @@ from you before they start.
   who and when; its statistics finalised at the end. A product type is a
   named set of line settings, given to the recipe as a value. Reports,
   and test and benchmark batches, later.
+
+- **F35. The film strip** (M) - designed 3 December 2026 (decision 107,
+  `runtime-design.md` section 17): a Film Strip widget per station, a
+  tile per part - its pictures grouped, a border in its result's colour,
+  its Part ID and time. Clicking one reviews the part across the
+  station's widgets, counters left live, back to live after 30 s; a chip
+  per shot for a part of several. The last 25 parts within 500 MB kept in
+  memory by the station, Image Saving or not; cleared at a batch's start
+  unless set to keep. Keep and Open in Sirius IV behind a user level.
+  Touch, Play, and the saved pictures beyond the strip later.
 
 ### Parts, shots and throughput
 

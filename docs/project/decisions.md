@@ -4170,3 +4170,23 @@ we could use enabled annotation for outputs".
 - What a recipe shows is now what it saves, so a set hidden while tuning
   stays out of saved pictures until ticked again; the tick is kept with
   the recipe, on the viewer's properties, where it can be seen.
+
+## 107. The film strip: a part an entry, reviewed across the station (F35)
+
+3 December 2026, designed in `runtime-design.md` section 17; no code yet.
+The user's answers to its questions:
+
+- **A Film Strip widget per station**, its recent parts newest first; a
+  line of several stations gets a strip each.
+- **An entry is a part.** A part of several shots or cameras is one
+  entry, its pictures grouped in it, a chip per shot when reviewing - the
+  user asked whether grouping was hard to design in at the start; it is
+  not, since the part has been the unit since F25 and F26a.
+- **Clicking reviews the whole station** - pictures with their shapes,
+  verdict, code and values - with a "not live" banner and a Live button,
+  back to live by itself after 30 s. The counters stay live.
+- **Kept in memory**: the last 25 parts, within 500 MB, whichever comes
+  first; it does not depend on Image Saving.
+- **Cleared when a batch starts**, by default; an option keeps it.
+- **Keep** (F20d by hand) and **Open in Sirius IV** behind a user level.
+  Touch, Play and the saved pictures beyond the strip later.

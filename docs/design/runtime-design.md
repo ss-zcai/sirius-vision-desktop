@@ -11,7 +11,8 @@ is mine to argue for, **Open** where it needs an answer from you.
 **Start with section 0**, the MVP agreed on 8 November. Sections 1-13 are
 the longer view it must not close doors on; section 14 (17 November) is
 parts of several pictures, and speed; section 15, cameras as a unit of
-the project; section 16 (1 December), batches.
+the project; section 16 (1 December), batches; section 17 (3 December),
+the film strip.
 
 **Three programs (decision 71, 9 November 2026).** What section 0 first
 put in Studio is now apart from it:
@@ -1138,3 +1139,130 @@ folder's by day, and lists the batch in its Annotations panel.
    Lot Continue (16.3).
 4. **What a product type holds:** line settings, mostly; a product that
    needs a different recipe is handled inside the recipe (16.4).
+
+## 17. The film strip
+
+Discussed and its questions answered 3 December 2026. **No code yet.**
+Backlog F35, decision 107.
+
+### 17.1 Why
+
+A running screen shows the latest part and nothing else. An operator who
+looks up as a reject goes by has missed it: the picture has already been
+replaced. Today the only way back is Sirius IV on the saved pictures,
+which may be failures only, or none, and is a different program.
+
+The earlier system had a strip of recent pictures under its viewer. F20d
+(a good picture kept by hand) was dropped on the understanding that one
+would come.
+
+### 17.2 What it is
+
+**Agreed: a widget of its own, linked to one station.** A Film Strip on
+a screen shows that station's recent parts, newest first. A line of
+several stations gets a strip each, beside its Image widgets; one strip
+following a product across stations waits for F26c.
+
+**Agreed: an entry is a part, not a picture.** A part of several shots
+(F26a) or several cameras (F26b) is one entry with its pictures grouped
+in it; a single-picture part is an entry of one. Each tile shows:
+
+- the part's picture, small: its last shot's first view, which is the
+  one carrying the part's verdict;
+- a border in the colour of its result (PASS, FAIL, REVIEW and the
+  station's other codes, F33);
+- the Part ID or inspection number, and the time;
+- for a part of several shots, a count badge: "4".
+
+**Agreed: clicking a tile reviews that part across the station.** Every
+widget of the station shows that part instead of the latest one:
+
+- each Image widget its picture, with the shapes drawn as the recipe's
+  viewer draws them - its ticks, layers and colours (decisions 105-106);
+- the Verdict widget its verdict and code;
+- each Value widget its published value.
+
+**The Counter widgets stay live**, as does everything belonging to other
+stations. A banner over the station's Image widgets says "REVIEW Part
+260511155932987 - not live", with a **Live** button; the screen goes
+back to live on its own after a set time without a touch (30 s by
+default). The line keeps inspecting meanwhile, and the strip keeps
+growing; the part being reviewed stays selected as it moves along.
+
+**For a part of several shots**, the banner has a chip per shot - "1 2 3
+4" - and opens on the last, which carries the part's verdict and what
+the recipe judged from all of them (a blend, combined defects). Each
+earlier chip shows that shot's pictures and what was drawn on them; the
+part's verdict and values stay on screen, since a shot before the last
+has none of its own (decision 95). The arrow keys step through shots,
+then parts.
+
+### 17.3 What is kept
+
+**Agreed: the last 25 parts by default, within a memory limit.** Both
+are settings of the widget's station; whichever limit is reached first
+lets the oldest go.
+
+| Setting | Default | |
+|---|---|---|
+| Parts kept | 25 | 1 to 200 |
+| Memory (MB) | 500 | 25 parts of four 5 MP mono pictures; a part of one picture takes 5 MB |
+| Failed only | off | keep and show only parts that did not pass |
+| Clear at batch start | on | 17.4 |
+| Back to live after (s) | 30 | 0 never |
+
+**Proposed: kept in memory by the station, in the runtime core**, so
+Edge and Builder's Test Run share it and two strips on one station's
+screens show the same parts. Each entry holds what a `.sann` holds - the
+verdict, code, published results, the part's values, the layers - and
+the pictures themselves. **It does not read the saved pictures**: it
+works with Image Saving set to None or Failed only, and a disk being
+slow or full never holds the line up. Thumbnails are made off the
+station's thread, once, as an entry is added.
+
+A part whose set was given up on (not inspected) is an entry too, with
+what shots it had and the result it was given.
+
+### 17.4 Batches
+
+**Agreed: the strip is cleared when a batch starts**, so what it shows
+belongs to the batch on screen (section 16). The station setting **Clear
+at batch start** keeps the history instead, with a line in the strip
+where each batch began. Batch Continue never clears it. Reset Counts
+leaves it alone.
+
+### 17.5 Actions
+
+From a tile's right-click, or the review banner, behind a user level set
+in Builder:
+
+- **Keep** - the part's pictures and `.sann` files written to the
+  station's `Kept` folder whatever Image Saving says, the way housekeeping
+  keeps a sample (decision 87). This is F20d, done by hand.
+- **Open in Sirius IV** - the saved pictures if there are, else the kept
+  copy written first.
+
+### 17.6 Later
+
+- **Touch**: bigger tiles, swiping along the strip and between shots.
+  The layout is made with it in mind, so it is a setting, not a redesign.
+- **Play**: the last N parts played through at a set speed.
+- **Older than the strip**: scrolling past its end into the saved
+  pictures, read from their `.sann` files.
+- **All shots at once**: a part's pictures side by side on the screen,
+  as F20e does in Sirius IV.
+- **A strip per line**, following a product across stations, with F26c.
+
+### 17.7 Answered (3 December 2026)
+
+1. **Reviewing changes the whole station** - verdict, values and
+   pictures, everything a part's record holds - not only the pictures.
+   The counters stay live.
+2. **How many**: 20-25 pictures, or a limit in size, by default (17.3).
+3. **Touch screens**: later (17.6).
+4. **Per station.** A line of several stations gets a strip and viewers
+   for each.
+5. **At a batch's start**: cleared by default, with an option to keep
+   (17.4).
+6. **Several pictures a part** are grouped in one entry, designed in
+   from the start (17.2).
