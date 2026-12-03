@@ -459,6 +459,68 @@ public sealed class SiriusIvAnnotationsTests : IDisposable
     }
 
     /// <summary>
+    /// Docked narrow, under the file list: the layers' switches wrap onto
+    /// lines of their own rather than run off the panel's edge, where they
+    /// could not be reached.
+    /// </summary>
+    [Fact]
+    public void Docked_narrow_every_layer_switch_is_still_on_the_panel()
+    {
+        WpfTestHost.OnStaThread(() =>
+        {
+            WpfTestHost.EnsureApplicationResources();
+            var model = Open(Pictures());
+            var window = new ViewerWindow(model)
+            {
+                ShowActivated = false,
+                ShowInTaskbar = false,
+                WindowStartupLocation = System.Windows.WindowStartupLocation.Manual,
+                Left = -20000,
+                Top = -20000,
+                Width = 1400,
+                Height = 900,
+            };
+
+            try
+            {
+                window.Show();
+
+                // Under the file list, as dragged there - and as narrow.
+                var files = (AvalonDock.Layout.LayoutAnchorablePane)window.Panel("files")!.Parent;
+                var annotations = (AvalonDock.Layout.LayoutAnchorablePane)window.Panel("annotations")!.Parent;
+                annotations.Parent.RemoveChild(annotations);
+
+                var left = new AvalonDock.Layout.LayoutPanel { Orientation = System.Windows.Controls.Orientation.Vertical, DockWidth = new System.Windows.GridLength(260) };
+                files.Parent.ReplaceChild(files, left);
+                left.Children.Add(files);
+                left.Children.Add(annotations);
+
+                model.Choose([model.Files[0]]);
+                WpfTestHost.PumpUntil(() => model.Tiles.All(tile => !tile.IsLoading));
+                WpfTestHost.Settle(window.Dispatcher);
+
+                var header = (System.Windows.FrameworkElement)window.FindName("AnnotationsHeader");
+                Assert.InRange(header.ActualWidth, 150, 320);
+
+                var switches = Descendants((System.Windows.DependencyObject)window.FindName("LayerToggles")).OfType<System.Windows.Controls.CheckBox>().ToArray();
+                Assert.Equal(2, switches.Length);
+
+                foreach (var box in switches)
+                {
+                    var place = box.TransformToAncestor(header).TransformBounds(new System.Windows.Rect(0, 0, box.ActualWidth, box.ActualHeight));
+                    Assert.True(place.Right <= header.ActualWidth + 0.5 && place.Bottom <= header.ActualHeight + 0.5,
+                        $"{box.Content} at {place} in a header {header.ActualWidth} × {header.ActualHeight}");
+                }
+            }
+            finally
+            {
+                window.Close();
+                WpfTestHost.Settle(window.Dispatcher);
+            }
+        });
+    }
+
+    /// <summary>
     /// A row picked in a sorted table is its shape, not the shape at its
     /// row's place: sorted, the grid's first row was the last shape, and
     /// picking it lit the first.
