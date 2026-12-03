@@ -64,8 +64,15 @@ public static class InspectionCapture
                 if (scheduler.GetInput(input) is not Shapes.ShapeSet set)
                     continue;
 
+                // Found either way, so a published set ticked off here is
+                // still known as this viewer's and not saved under its
+                // published name instead.
                 found.Add(set);
-                drawn.Add(node is IStylesShapes styles ? styles.Styled(input, set) : set);
+
+                if (node is not IStylesShapes styles)
+                    drawn.Add(set);
+                else if (styles.IsShown(input))
+                    drawn.Add(styles.Styled(input, set));
             }
 
             viewers.Add(new ViewerRecord(node.Name, scheduler.GetInput(inputs[0]), drawn, found));
@@ -88,13 +95,14 @@ public static class InspectionCapture
             {
                 PublishedKind.Result => item.Node.FindOutput(item.Entry.Member) is { } port ? scheduler.GetOutput(port) : null,
                 PublishedKind.Setting => item.Node.Descriptor.Parameters.First(p => p.Name == item.Entry.Member).GetValue(item.Node),
-                // A viewer's shapes as it draws them, on a screen as in Studio.
+                // A viewer's shapes as it draws them, on a screen as in
+                // Studio; a set ticked off, not at all.
                 _ => new ViewFrame(item.Node.Inputs
                     .Where(input => !item.Node.IsParameterPort(input))
                     .Select(input => new KeyValuePair<string, object?>(
                         input.Name,
                         scheduler.GetInput(input) is Shapes.ShapeSet set && item.Node is IStylesShapes styles
-                            ? styles.Styled(input, set)
+                            ? styles.IsShown(input) ? styles.Styled(input, set) : null
                             : scheduler.GetInput(input)))
                     .ToArray()),
             };

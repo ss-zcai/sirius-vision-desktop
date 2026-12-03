@@ -7,11 +7,12 @@ namespace Sirius.Core.Runtime;
 /// <summary>What one image viewer in the recipe showed: its picture and the shapes drawn on it.</summary>
 /// <param name="Name">The viewer node's name.</param>
 /// <param name="Image">Its picture - the station's own buffer, valid only while the record is being taken.</param>
-/// <param name="Shapes">Every set of shapes wired into it, in socket order, as it draws them - on their layers, in their colours.</param>
+/// <param name="Shapes">The sets of shapes it draws, in socket order, as it draws them - on their layers, in their colours; a set ticked off left out.</param>
 /// <param name="Found">
-/// The same sets as they came in, before the viewer styled them - what a
-/// published set is, so one the viewer draws is known and not saved
-/// twice. Null when they are the same as <paramref name="Shapes"/>.
+/// Every set wired into it as it came in, before the viewer styled them,
+/// ticked off or not - what a published set is, so one the viewer has is
+/// known and not saved again under its published name. Null when they
+/// are the same as <paramref name="Shapes"/>.
 /// </param>
 public sealed record ViewerRecord(string Name, object? Image, IReadOnlyList<ShapeSet> Shapes, IReadOnlyList<ShapeSet>? Found = null);
 

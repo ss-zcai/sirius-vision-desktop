@@ -199,13 +199,15 @@ public sealed class ViewerNode : VisionNode, IGrowingPorts, IStylesShapes
     private string _hiddenShapes = string.Empty;
 
     /// <summary>
-    /// The shapes sockets not drawn in the viewer's panel, by name -
-    /// "Shapes 2;Shapes 3" - ticked off on the properties panel.
+    /// The shapes sockets not drawn, by name - "Shapes 2;Shapes 3" -
+    /// ticked off on the properties panel.
     /// </summary>
     /// <remarks>
-    /// How the panel looks while the recipe is built, not what it finds:
-    /// a hidden set is still found, published and saved in a picture's
-    /// <c>.sann</c>, where Sirius IV switches it by its layer.
+    /// What the viewer shows, wherever it shows it (decision 106): not in
+    /// its panel, not in a saved picture's <c>.sann</c> - from a folder
+    /// run or a station - and not on a screen showing it as a view. The
+    /// set is still found, and still published where the recipe
+    /// publishes it as a result.
     /// </remarks>
     [Param("Hidden Shapes", Hidden = true)]
     public string HiddenShapes

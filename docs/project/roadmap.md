@@ -89,7 +89,9 @@ pictures and Sirius IV, and controllers.
   once. In Studio, the Image Viewer's properties tick each wired set of
   shapes on and off in its panel, and give each its layer, colour and
   width without a Shape Style (decision 105); a set with no layer named
-  is saved on one named for the node feeding it.
+  is saved on one named for the node feeding it. What is ticked is what
+  is saved and shown: an unticked set is left out of the `.sann` from a
+  folder run or a station, and off screens (decision 106).
 
 ---
 

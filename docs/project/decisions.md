@@ -4152,3 +4152,21 @@ the viewer's properties, beside each set's tick box.
   measure - and for styling that is part of the result: colours chosen by
   pass/fail branches, one set feeding several viewers or published.
 - Taking a wire away takes its look with it, as its tick.
+
+## 106. The viewer's ticks decide what it saves and shows
+
+3 December 2026. Decision 104 made a set ticked off in the Image Viewer's
+properties a matter of the Studio panel alone: still saved in the
+`.sann`, still on screens. The user: "for folder run or even in runtime,
+we could use enabled annotation for outputs".
+
+- **Ticked is what goes out.** A set ticked off is left out of the
+  viewer's panel, of the `.sann` a folder run or a station writes, and of
+  a screen showing the viewer as a published view.
+- **Still found**, and still published where the recipe publishes it as
+  a result - a screen value or a PLC count reading it is unchanged. Such
+  a set, ticked off in a viewer, is not saved under its published name
+  instead: the viewer has it, and said no.
+- What a recipe shows is now what it saves, so a set hidden while tuning
+  stays out of saved pictures until ticked again; the tick is kept with
+  the recipe, on the viewer's properties, where it can be seen.

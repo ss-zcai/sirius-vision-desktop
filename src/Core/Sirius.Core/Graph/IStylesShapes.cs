@@ -16,4 +16,11 @@ public interface IStylesShapes
 {
     /// <summary>The set that came in on <paramref name="socket"/>, as this node draws it.</summary>
     ShapeSet Styled(InputPort socket, ShapeSet set);
+
+    /// <summary>
+    /// Whether what comes in on <paramref name="socket"/> is drawn at all:
+    /// a set ticked off is left out of the panel, the <c>.sann</c> and a
+    /// published view alike (decision 106).
+    /// </summary>
+    bool IsShown(InputPort socket);
 }

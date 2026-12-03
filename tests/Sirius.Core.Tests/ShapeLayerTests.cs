@@ -223,11 +223,19 @@ public class ShapeLayerTests
         Assert.All(rig.Editor.Nodes.Where(each => !ReferenceEquals(each.Node, rig.Viewer)), each => Assert.False(each.HasShapeToggles));
     }
 
+    /// <summary>
+    /// An unticked set is left out wherever the viewer's shapes go - its
+    /// panel, the .sann a folder run or a station saves, a screen showing
+    /// the view (decision 106) - while still found and published as a
+    /// result: not saved under its published name instead.
+    /// </summary>
     [Fact]
-    public void An_unticked_set_is_not_drawn_but_is_still_recorded_and_kept_with_the_recipe()
+    public void An_unticked_set_is_left_out_of_the_panel_the_sann_and_screens()
     {
         var rig = Wired();
         var node = rig.Editor.Nodes.Single(each => ReferenceEquals(each.Node, rig.Viewer));
+        Publishing.Publish(rig.Graph, rig.Viewer, PublishedKind.View, string.Empty, "Main View");
+        Publishing.Publish(rig.Graph, rig.Style, PublishedKind.Result, "Out", "Scratch Shapes");
 
         node.ShapeToggles[1].IsShown = false;
 
@@ -237,9 +245,21 @@ public class ShapeLayerTests
         {
             Assert.Equal(3, Drawn(rig.Viewer, scheduler));
 
-            // What a station records is all of it, for the .sann and IV.
             var record = Assert.Single(InspectionCapture.Viewers(rig.Graph, scheduler));
-            Assert.Equal(5, record.Shapes.Sum(set => set.Count));
+            Assert.Equal(3, record.Shapes.Sum(set => set.Count));
+            Assert.Equal(5, record.Found!.Sum(set => set.Count));
+
+            var published = InspectionCapture.Published(rig.Graph, scheduler);
+            Assert.Equal(2, Assert.IsType<ShapeSet>(published["Scratch Shapes"]).Count);
+
+            var image = (ImageData)scheduler.GetInput(rig.Viewer.ImageIn)!;
+            var annotations = ImageRecorder.Describe(
+                new InspectionRecord(Snapshot(published), "cap.sgraph", image, [record]),
+                image);
+            Assert.Equal(["Find Blobs"], annotations.Layers.Select(layer => layer.Name));
+
+            var view = Assert.IsType<ViewFrame>(published["Main View"]);
+            Assert.Equal(3, view.Overlays.OfType<ShapeSet>().Sum(set => set.Count));
         }
 
         var loaded = GraphSerializer.Deserialize(GraphSerializer.Serialize(rig.Graph, "test"));

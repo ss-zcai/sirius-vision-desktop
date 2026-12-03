@@ -1253,8 +1253,8 @@
                                     <!--
                                         An Image Viewer's annotations: a row for each
                                         wired shapes socket, named for what feeds it.
-                                        Unticked, its panel stops drawing those shapes;
-                                        they are still found and saved. Opened, the
+                                        Unticked, those shapes are not drawn, saved in
+                                        a .sann or shown on a screen. Opened, the
                                         layer, colour and width they are drawn and
                                         saved in - blank keeps the shapes' own.
                                     -->
@@ -1265,7 +1265,7 @@
                                                    Foreground="{StaticResource Text.Secondary}"
                                                    FontSize="11"
                                                    Margin="0,0,0,4"
-                                                   ToolTip="Untick a set of shapes to hide it in this viewer's panel; it is still found, published and saved. Open a row for the layer, colour and width it is drawn and saved in." />
+                                                   ToolTip="Untick a set of shapes to leave it out of this viewer: its panel, the .sann saved with each picture, and screens showing it. It is still found. Open a row for the layer, colour and width it is drawn and saved in." />
                                         <ItemsControl x:Name="ShapeToggleList" ItemsSource="{Binding ShapeToggles}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="{x:Type vm:ShapeToggleViewModel}">
@@ -1302,7 +1302,7 @@
                                                                            Fill="{Binding Swatch}"
                                                                            Visibility="{Binding HasSwatch, Converter={StaticResource BoolToVisibility}}" />
                                                                 <CheckBox IsChecked="{Binding IsShown, Mode=TwoWay}"
-                                                                          ToolTip="Untick to hide these shapes in this viewer's panel; they are still found and saved."
+                                                                          ToolTip="Untick to leave these shapes out of this viewer: not drawn, not saved in the .sann, not on screens. They are still found."
                                                                           VerticalAlignment="Center">
                                                                     <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
                                                                 </CheckBox>
