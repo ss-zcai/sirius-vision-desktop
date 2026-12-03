@@ -130,7 +130,11 @@ public sealed class SiriusIvAnnotationsTests : IDisposable
             WpfTestHost.PumpUntil(() => model.Tiles.All(tile => !tile.IsLoading));
             Assert.Equal("Viewer 2 · 0003_PASS.png", panel.Caption);
             Assert.False(panel.HasAnnotations);
-            Assert.False(panel.HasLayers);
+            Assert.Empty(panel.Layers);
+
+            // Viewer 1's layers are still on screen, so still switched from here.
+            Assert.Equal(["Main View (1)", "Holes (1)"], panel.OtherLayers.Select(layer => layer.Text));
+            Assert.True(panel.HasLayers);
             Assert.Contains("no annotation file", panel.EmptyText, StringComparison.Ordinal);
 
             // A layout of one: the panel follows the viewer left.
@@ -500,6 +504,65 @@ public sealed class SiriusIvAnnotationsTests : IDisposable
             panel.AllLayersShown = true;
             Assert.True(panel.AllLayersShown);
             Assert.True(model.IsLayerShown("Holes"));
+        });
+    }
+
+    /// <summary>
+    /// A layer only another viewer's picture has - Water Mark on the pass
+    /// picture beside a failed one - is in the dropdown too, under In other
+    /// viewers, and All switches it with the rest: clearing All left it
+    /// drawn, when the dropdown listed only the followed picture's layers.
+    /// </summary>
+    [Fact]
+    public void All_reaches_the_layers_only_another_viewer_has()
+    {
+        WpfTestHost.OnStaThread(() =>
+        {
+            Picture("0001_FAIL.png", serial: 1, holes: 2);
+
+            var watermarked = Path.Combine(_folder, "0002_PASS.png");
+            using (var mat = new Mat(100, 200, DepthType.Cv8U, 1))
+            {
+                mat.SetTo(new MCvScalar(90));
+                CvInvoke.Imwrite(watermarked, mat);
+            }
+
+            new AnnotationFile
+            {
+                Image = "0002_PASS.png",
+                Width = 200,
+                Height = 100,
+                Layers =
+                [
+                    new AnnotationLayer("Main View", [new RectShape(new Bounds(10, 10, 60, 40))]),
+                    new AnnotationLayer("Water Mark", [new RectShape(new Bounds(5, 5, 8, 8)), new RectShape(new Bounds(30, 5, 8, 8)), new RectShape(new Bounds(60, 5, 8, 8))]),
+                ],
+            }.Save(AnnotationFile.PathFor(watermarked));
+
+            var model = Open(_folder);
+            model.Layout = ViewerLayout.Two;
+            model.Choose([model.Files[0]]);
+            WpfTestHost.PumpUntil(() => model.Tiles.All(tile => !tile.IsLoading && tile.Annotations is not null));
+
+            var panel = model.Annotations;
+            model.CurrentTile = model.Tiles[0];
+
+            Assert.Equal(["Main View", "Holes"], panel.Layers.Select(layer => layer.Name));
+            Assert.Equal("Water Mark (3)", Assert.Single(panel.OtherLayers).Text);
+            Assert.True(panel.HasOtherLayers);
+            Assert.Equal("All 3 layers", panel.LayersSummary);
+
+            // Cleared: nothing drawn in either viewer.
+            panel.AllLayersShown = false;
+            Assert.False(model.IsLayerShown("Water Mark"));
+            Assert.All(model.Tiles, tile => Assert.True(tile.Shapes is null || tile.Shapes.Count == 0, $"viewer {tile.Number} still draws {tile.Shapes?.Count}"));
+            Assert.Equal("No layers", panel.LayersSummary);
+
+            // Following the other viewer: its layers first, the first's under others.
+            panel.AllLayersShown = true;
+            model.CurrentTile = model.Tiles[1];
+            Assert.Equal(["Main View", "Water Mark"], panel.Layers.Select(layer => layer.Name));
+            Assert.Equal("Holes (2)", Assert.Single(panel.OtherLayers).Text);
         });
     }
 

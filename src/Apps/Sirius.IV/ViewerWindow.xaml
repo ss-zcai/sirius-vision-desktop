@@ -787,16 +787,36 @@
                                                                           ToolTip="Every layer on - or, when all are on, off" />
                                                                 <Separator Margin="0,0,0,4" />
                                                                 <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto">
-                                                                    <ItemsControl x:Name="LayerToggles" ItemsSource="{Binding Layers}">
-                                                                        <ItemsControl.ItemTemplate>
-                                                                            <DataTemplate>
-                                                                                <CheckBox Content="{Binding Text}"
-                                                                                          IsChecked="{Binding IsShown}"
-                                                                                          Margin="0,2,12,2"
-                                                                                          ToolTip="Draw this layer - in every viewer, on every picture" />
-                                                                            </DataTemplate>
-                                                                        </ItemsControl.ItemTemplate>
-                                                                    </ItemsControl>
+                                                                    <StackPanel>
+                                                                        <ItemsControl x:Name="LayerToggles" ItemsSource="{Binding Layers}">
+                                                                            <ItemsControl.ItemTemplate>
+                                                                                <DataTemplate>
+                                                                                    <CheckBox Content="{Binding Text}"
+                                                                                              IsChecked="{Binding IsShown}"
+                                                                                              Margin="0,2,12,2"
+                                                                                              ToolTip="Draw this layer - in every viewer, on every picture" />
+                                                                                </DataTemplate>
+                                                                            </ItemsControl.ItemTemplate>
+                                                                        </ItemsControl>
+
+                                                                        <!-- Layers this picture has not, that another viewer's has: switched in every viewer all the same. -->
+                                                                        <StackPanel Visibility="{Binding HasOtherLayers, Converter={StaticResource BoolToVisibility}}">
+                                                                            <TextBlock Text="In other viewers"
+                                                                                       Margin="0,8,0,2"
+                                                                                       FontSize="11"
+                                                                                       Foreground="{StaticResource Text.Secondary}" />
+                                                                            <ItemsControl x:Name="OtherLayerToggles" ItemsSource="{Binding OtherLayers}">
+                                                                                <ItemsControl.ItemTemplate>
+                                                                                    <DataTemplate>
+                                                                                        <CheckBox Content="{Binding Text}"
+                                                                                                  IsChecked="{Binding IsShown}"
+                                                                                                  Margin="0,2,12,2"
+                                                                                                  ToolTip="A layer of another viewer's picture, not this one's - drawn in every viewer that has it" />
+                                                                                    </DataTemplate>
+                                                                                </ItemsControl.ItemTemplate>
+                                                                            </ItemsControl>
+                                                                        </StackPanel>
+                                                                    </StackPanel>
                                                                 </ScrollViewer>
                                                             </StackPanel>
                                                         </Border>

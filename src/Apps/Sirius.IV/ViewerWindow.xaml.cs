@@ -111,7 +111,9 @@ public partial class ViewerWindow : Window
         if (!open && start is not null && (Directory.Exists(start) || File.Exists(start)))
             await _model.OpenAsync(start);
 
-        FileList.Focus();
+        // The panel and the lit tab on the same viewer; then the list has the keys, as before.
+        ActivateCurrentTab();
+        _ = Dispatcher.BeginInvoke(() => FileList.Focus(), System.Windows.Threading.DispatcherPriority.ContextIdle);
     }
 
     private void OnFilesSelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -322,6 +324,18 @@ public partial class ViewerWindow : Window
     {
         if (sender is FrameworkElement { DataContext: TileViewModel tile })
             _model.CurrentTile = tile;
+    }
+
+    /// <summary>
+    /// The viewer the Annotations panel follows made the one whose tab looks
+    /// active - as the window opens, when the tabs are made afresh and
+    /// AvalonDock may have lit another than the panel follows. A click on a
+    /// viewer already does both.
+    /// </summary>
+    internal void ActivateCurrentTab()
+    {
+        if (_model.CurrentTile is { } tile && _viewerTabs.TryGetValue(tile, out var tab) && tab.Root is not null && !tab.IsActive)
+            tab.IsActive = true;
     }
 
     /// <summary>A shape's row double-clicked: its viewer zooms to it - and, in step, the others.</summary>

@@ -115,6 +115,10 @@ public sealed class SiriusIvLayoutTests : IDisposable
                 Assert.Same(second.Panel("files")!.Parent.Parent, second.Panel("annotations")!.Parent.Parent);
                 ViewersInTheirGrid(second);
 
+                // The viewer the Annotations panel follows is the one whose tab is lit.
+                var model = (BrowserViewModel)second.DataContext;
+                Assert.Same(second.ViewerTabs[model.Tiles.IndexOf(model.CurrentTile!)], second.Docking.Layout.LastFocusedDocument);
+
                 // Their contents are the window's own, working as before.
                 second.ShowPanel("annotations");
                 Assert.True(second.Panel("annotations")!.IsActive);
