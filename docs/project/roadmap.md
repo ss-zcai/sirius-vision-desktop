@@ -76,6 +76,9 @@ pictures and Sirius IV, and controllers.
   go at once, and a ring in the middle of the list says how far the new
   one has got -
   folder 3 of 12, then reading 4,000 of 12,000 pictures.
+- **Sirius IV keeps its panels where they were put** - the Annotations
+  panel docked under the file list, say - and View > Reset Panel Layout
+  puts them back.
 
 ---
 

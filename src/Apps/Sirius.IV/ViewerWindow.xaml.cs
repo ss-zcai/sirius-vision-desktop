@@ -100,6 +100,8 @@ public partial class ViewerWindow : Window
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        RestoreLayout();
+
         var start = StartWith ?? _model.LastFolder;
 
         // Already open - the model given a folder before the window - is not read again.
@@ -136,16 +138,178 @@ public partial class ViewerWindow : Window
             await _model.OpenAsync(dropped[0]);
     }
 
-    private void OnShowFiles(object sender, RoutedEventArgs e)
+    private void OnShowFiles(object sender, RoutedEventArgs e) => ShowPanel(FilesId);
+
+    private void OnShowAnnotations(object sender, RoutedEventArgs e) => ShowPanel(AnnotationsId);
+
+    private void OnResetLayout(object sender, RoutedEventArgs e) => ResetLayout();
+
+    // ---- the panels' arrangement, kept between sessions -------------------------------------
+
+    private const string FilesId = "files";
+    private const string AnnotationsId = "annotations";
+
+    /// <summary>Each panel's content, by its id: what a restored arrangement is filled with.</summary>
+    private readonly Dictionary<string, object> _panels = [];
+
+    /// <summary>The arrangement as first laid out, for Reset Panel Layout and a broken file.</summary>
+    private string? _defaultLayout;
+
+    /// <summary>
+    /// Where the panels' arrangement is kept - the Files and Annotations
+    /// panels docked, floated or hidden; null keeps nothing (tests).
+    /// </summary>
+    public string? LayoutPath { get; init; }
+
+    /// <summary>
+    /// A panel by its id - from the arrangement now in use, which a restore
+    /// replaces, so not the one the window was built with.
+    /// </summary>
+    internal LayoutAnchorable? Panel(string contentId) =>
+        Docking.Layout.Descendents().OfType<LayoutAnchorable>().FirstOrDefault(panel => panel.ContentId == contentId);
+
+    /// <summary>Brings a panel back, hidden or not, and to the front.</summary>
+    internal void ShowPanel(string contentId)
     {
-        FilesPanel.Show();
-        FilesPanel.IsActive = true;
+        if (Panel(contentId) is not { } panel)
+            return;
+
+        if (panel.IsHidden)
+            panel.Show();
+
+        panel.IsActive = true;
     }
 
-    private void OnShowAnnotations(object sender, RoutedEventArgs e)
+    /// <summary>The panels as they were first laid out, the viewers put back in their grid.</summary>
+    internal void ResetLayout()
     {
-        AnnotationsPanel.Show();
-        AnnotationsPanel.IsActive = true;
+        if (_defaultLayout is { } layout)
+            Restore(layout);
+    }
+
+    /// <summary>Notes the panels and the first arrangement, then lays out the one kept, if any.</summary>
+    private void RestoreLayout()
+    {
+        foreach (var content in Docking.Layout.Descendents().OfType<LayoutAnchorable>())
+        {
+            if (content.ContentId is FilesId or AnnotationsId && content.Content is { } panel)
+                _panels[content.ContentId] = panel;
+        }
+
+        _defaultLayout = SerializeLayout();
+
+        if (LayoutPath is not { } path || !File.Exists(path))
+            return;
+
+        try
+        {
+            Restore(File.ReadAllText(path));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Only a convenience: the first arrangement stands.
+        }
+    }
+
+    /// <summary>Keeps the arrangement, for the next session.</summary>
+    private void SaveLayout()
+    {
+        if (LayoutPath is not { } path)
+            return;
+
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, SerializeLayout());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            // Only a convenience.
+        }
+    }
+
+    /// <summary>
+    /// The arrangement as XML, the viewers' grid written as one empty pane
+    /// in its place: the viewers are made afresh, as many as the layout
+    /// chosen, and are put back there.
+    /// </summary>
+    internal string SerializeLayout()
+    {
+        using var writer = new StringWriter();
+        new AvalonDock.Layout.Serialization.XmlLayoutSerializer(Docking).Serialize(writer);
+        return WithoutViewers(writer.ToString());
+    }
+
+    /// <summary>The viewers' area as one empty pane; any tab left elsewhere - a viewer or a chart floated out - dropped.</summary>
+    internal static string WithoutViewers(string layout)
+    {
+        var document = System.Xml.Linq.XDocument.Parse(layout);
+        var root = document.Root!;
+
+        var area = root.Descendants()
+            .FirstOrDefault(element => element.Name.LocalName is "LayoutDocumentPaneGroup" or "LayoutDocumentPane" &&
+                                       element.Parent?.Name.LocalName == "LayoutPanel");
+
+        area?.ReplaceWith(new System.Xml.Linq.XElement("LayoutDocumentPane"));
+
+        foreach (var tab in root.Descendants().Where(element => element.Name.LocalName == "LayoutDocument" ||
+                                                                 (element.Name.LocalName == "LayoutAnchorable" &&
+                                                                  element.Attribute("ContentId")?.Value is not (FilesId or AnnotationsId))).ToArray())
+        {
+            tab.Remove();
+        }
+
+        // A floating window left with nothing in it.
+        foreach (var window in root.Descendants().Where(element => element.Name.LocalName.EndsWith("FloatingWindow", StringComparison.Ordinal) &&
+                                                                    !element.Descendants().Any(inner => inner.Name.LocalName == "LayoutAnchorable")).ToArray())
+        {
+            window.Remove();
+        }
+
+        return document.ToString();
+    }
+
+    /// <summary>
+    /// Lays the panels out from a kept arrangement, each panel's content put
+    /// back by its id, then the viewers into the area kept for them. A
+    /// broken arrangement, or one missing a panel, gives way to the first.
+    /// </summary>
+    private void Restore(string layout)
+    {
+        try
+        {
+            Load(layout);
+
+            if (_panels.Keys.All(id => Panel(id) is not null) && DocumentArea() is not null)
+            {
+                ArrangeViewerTabs();
+                return;
+            }
+        }
+        catch (Exception)
+        {
+            // Falls back below.
+        }
+
+        if (_defaultLayout is { } first && !ReferenceEquals(first, layout))
+            Load(first);
+
+        ArrangeViewerTabs();
+    }
+
+    private void Load(string layout)
+    {
+        var serializer = new AvalonDock.Layout.Serialization.XmlLayoutSerializer(Docking);
+        serializer.LayoutSerializationCallback += (_, args) =>
+        {
+            if (args.Model.ContentId is { } id && _panels.TryGetValue(id, out var content))
+                args.Content = content;
+            else
+                args.Cancel = true;
+        };
+
+        using var reader = new StringReader(layout);
+        serializer.Deserialize(reader);
     }
 
     // ---- the Annotations panel (F20b) ---------------------------------------------------
@@ -315,7 +479,7 @@ public partial class ViewerWindow : Window
 
     private void OnSearch(object sender, ExecutedRoutedEventArgs e)
     {
-        FilesPanel.Show();
+        ShowPanel(FilesId);
         SearchBox.Focus();
         SearchBox.SelectAll();
     }
@@ -1033,7 +1197,12 @@ public partial class ViewerWindow : Window
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         if (!_model.ConfirmLeaving())
+        {
             e.Cancel = true;
+            return;
+        }
+
+        SaveLayout();
     }
 
     // ---- the licence ------------------------------------------------------------------------

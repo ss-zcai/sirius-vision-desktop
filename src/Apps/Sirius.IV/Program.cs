@@ -44,6 +44,7 @@ public static class Program
         var window = new ViewerWindow(model)
         {
             StartWith = args.FirstOrDefault(arg => !arg.StartsWith("--", StringComparison.Ordinal)),
+            LayoutPath = Path.Combine(SiriusHost.SettingsFolder, "iv-layout.xml"),
         };
 
         window.WatchLicence(licence);

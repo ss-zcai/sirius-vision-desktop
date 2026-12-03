@@ -251,6 +251,7 @@
                 <Separator />
                 <MenuItem Header="_Files" Click="OnShowFiles" />
                 <MenuItem Header="_Annotations" Click="OnShowAnnotations" />
+                <MenuItem Header="_Reset Panel Layout" Click="OnResetLayout" />
             </MenuItem>
             <MenuItem Header="_Help">
                 <MenuItem Header="_Licence…" Click="OnLicenceClick" />
