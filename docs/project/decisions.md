@@ -4190,3 +4190,11 @@ The user's answers to its questions:
 - **Cleared when a batch starts**, by default; an option keeps it.
 - **Keep** (F20d by hand) and **Open in Sirius IV** behind a user level.
   Touch, Play and the saved pictures beyond the strip later.
+- **Settings in Builder**, from the user's review of a mock-up against
+  the Sirius Client's design: pictures or results only (the Client's
+  coloured squares, and what a strip too small for pictures shows); the
+  tile's picture, last shot or first failed; going back to live after a
+  time or never; and while reviewing, the strip **moving on** - the part
+  reviewed held past the limit when it reaches the end, so new parts
+  never take it off the screen - or **holding still**, new parts counted
+  on the Live button and kept until it is pressed.

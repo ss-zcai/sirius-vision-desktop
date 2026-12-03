@@ -1167,12 +1167,22 @@ following a product across stations waits for F26c.
 (F26a) or several cameras (F26b) is one entry with its pictures grouped
 in it; a single-picture part is an entry of one. Each tile shows:
 
-- the part's picture, small: its last shot's first view, which is the
-  one carrying the part's verdict;
+- the part's picture, small: by default its last shot's first view,
+  which is the one carrying the part's verdict - or, set in Builder, the
+  first shot that did not pass;
 - a border in the colour of its result (PASS, FAIL, REVIEW and the
   station's other codes, F33);
 - the Part ID or inspection number, and the time;
 - for a part of several shots, a count badge: "4".
+
+**Agreed: it goes wherever the screen's designer puts it**, usually under
+the station's Image widget, as the Sirius Client's result history stripe
+was. It lays itself out along its longer side, so a tall narrow strip
+runs top to bottom. **Shown as pictures or as results only**: a setting
+in Builder, Results only drawing each part as a small square in its
+result's colour - the Client's stripe - and Pictures falling back to it
+by itself when the strip is made too small for a picture to be seen.
+Clicking a square reviews the part as a tile does.
 
 **Agreed: clicking a tile reviews that part across the station.** Every
 widget of the station shows that part instead of the latest one:
@@ -1186,8 +1196,25 @@ widget of the station shows that part instead of the latest one:
 stations. A banner over the station's Image widgets says "REVIEW Part
 260511155932987 - not live", with a **Live** button; the screen goes
 back to live on its own after a set time without a touch (30 s by
-default). The line keeps inspecting meanwhile, and the strip keeps
-growing; the part being reviewed stays selected as it moves along.
+default, set in Builder; or never, staying on the part chosen until
+Live is pressed). The line keeps inspecting meanwhile.
+
+**Agreed: what the strip does while a part is reviewed is set in
+Builder**, as is going back to live:
+
+- **Moves on** (the default). New parts come in at the front as ever,
+  and the part being reviewed stays selected as it moves along. When it
+  reaches the end, it is **held**: kept past the strip's limit for as
+  long as it is being reviewed, and shown at the far end after a gap, so
+  twenty new parts never take away what is on the screen. At most one
+  part over the limit, so memory stays as set.
+- **Holds still.** The strip stops as it was when the part was chosen,
+  so the parts around it can be stepped through calmly; the Live button
+  counts what has come in meanwhile, "Live (+23)". The parts that would
+  have fallen off the end are kept until the review ends, so a held strip
+  may hold up to twice its parts: its memory limit is then the one
+  thing that lets the oldest go, the part being reviewed always kept.
+  Live, or going back by itself, jumps to the latest.
 
 **For a part of several shots**, the banner has a chip per shot - "1 2 3
 4" - and opens on the last, which carries the part's verdict and what
@@ -1199,16 +1226,22 @@ then parts.
 
 ### 17.3 What is kept
 
-**Agreed: the last 25 parts by default, within a memory limit.** Both
-are settings of the widget's station; whichever limit is reached first
-lets the oldest go.
+**Agreed: the last 25 parts by default, within a memory limit.**
+Whichever limit is reached first lets the oldest go. What is kept is the
+station's; how it is shown, each widget's.
 
-| Setting | Default | |
+| Station setting | Default | |
 |---|---|---|
 | Parts kept | 25 | 1 to 200 |
 | Memory (MB) | 500 | 25 parts of four 5 MP mono pictures; a part of one picture takes 5 MB |
-| Failed only | off | keep and show only parts that did not pass |
 | Clear at batch start | on | 17.4 |
+
+| Widget setting | Default | |
+|---|---|---|
+| Show | Pictures | or Results only, the squares; Pictures falls back to them when too small |
+| Tile picture | Last shot | or First failed shot |
+| Failed only | off | show only parts that did not pass |
+| While reviewing | Moves on | or Holds still (17.2) |
 | Back to live after (s) | 30 | 0 never |
 
 **Proposed: kept in memory by the station, in the runtime core**, so
@@ -1266,3 +1299,8 @@ in Builder:
    (17.4).
 6. **Several pictures a part** are grouped in one entry, designed in
    from the start (17.2).
+7. **Where it goes**: anywhere, usually under the Image widget; shown as
+   pictures or, small, as results only - the Sirius Client's result
+   history stripe (17.2).
+8. **The tile's picture, going back to live, and the strip while
+   reviewing** are settings in Builder (17.3).
