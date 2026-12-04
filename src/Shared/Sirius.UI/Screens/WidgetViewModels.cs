@@ -124,7 +124,7 @@ public sealed class ImageWidgetViewModel(Widget widget) : WidgetViewModel(widget
     private string _liveText = "Live";
     private System.Windows.Input.ICommand? _liveCommand;
 
-    /// <summary>"REVIEW Part 1234 - not live", while a film strip's part is shown in place of the latest (F35); else null.</summary>
+    /// <summary>"1234 · shot 2", while a film strip's part is shown in place of the latest (F35); else null.</summary>
     public string? ReviewText
     {
         get => _reviewText;

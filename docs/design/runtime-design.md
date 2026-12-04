@@ -1205,8 +1205,11 @@ widget of the station shows that part instead of the latest one:
 - each Value widget its published value.
 
 **The Counter widgets stay live**, as does everything belonging to other
-stations. A banner over the station's Image widgets says "REVIEW Part
-260511155932987 - not live", with a **Live** button; the screen goes
+stations. A banner over the station's Image widgets names the part -
+"260511155932987 · shot 2" - with a **Live** button and its return
+arrow. It is plain, not amber, and does not say REVIEW: amber and
+REVIEW are a station's own result, and a part looked back at is not
+one (4 December). The screen goes
 back to live on its own after a set time without a touch (30 s by
 default, set in Builder; or never, staying on the part chosen until
 Live is pressed). The line keeps inspecting meanwhile.
@@ -1239,8 +1242,8 @@ then parts.
 
 A viewer of a **picture of the whole part** - one made from the set,
 Collect Images' blend, which only the last shot has - keeps showing the
-part's picture whichever shot is chosen: its banner says "REVIEW 45 -
-not live", without a shot or chips, since they would not change it.
+part's picture whichever shot is chosen: its banner says "45", without
+a shot or chips, since they would not change it.
 Live, it keeps the last part's picture while the next part's shots come
 in, rather than going blank until the set is complete (4 December).
 

@@ -531,8 +531,7 @@ public sealed class ScreenViewModel : ObservableObject, IDisposable, IScreenNavi
     {
         var part = review.Part;
         var name = part.Item ?? "#" + part.Serial.ToString(System.Globalization.CultureInfo.CurrentCulture);
-        var ofPart = $"REVIEW {name} - not live";
-        var text = part.Shots.Count > 1 ? $"REVIEW {name}, shot {review.Shot + 1} - not live" : ofPart;
+        var text = part.Shots.Count > 1 ? $"{name} · shot {review.Shot + 1}" : name;
 
         var chips = part.Shots.Count > 1
             ? part.Shots.Select((_, index) => new ShotChip(index + 1, index == review.Shot, new RelayCommand(() => ChooseShot(station, index)))).ToArray()
@@ -551,7 +550,7 @@ public sealed class ScreenViewModel : ObservableObject, IDisposable, IScreenNavi
             if (OfShot(image, part))
                 image.ShowReview(text, chips, live, command);
             else
-                image.ShowReview(ofPart, [], live, command);
+                image.ShowReview(name, [], live, command);
         }
     }
 

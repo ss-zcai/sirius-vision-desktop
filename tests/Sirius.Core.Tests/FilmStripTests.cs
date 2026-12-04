@@ -296,7 +296,7 @@ public sealed class FilmStripTests : IDisposable
                 strip.ChooseCommand.Execute(failed.Tiles[0]);
 
                 Assert.True(image.IsReviewing);
-                Assert.Equal("REVIEW #2 - not live", image.ReviewText);
+                Assert.Equal("#2", image.ReviewText);
                 Assert.Equal("Live · 30 s", image.LiveText);
                 Assert.True(failed.IsSelected);
                 Assert.True(failed.Tiles[0].IsSelected);
@@ -425,14 +425,14 @@ public sealed class FilmStripTests : IDisposable
 
                 strip.ChooseCommand.Execute(part.Tiles[0]);
 
-                Assert.Equal("REVIEW A, shot 1 - not live", image.ReviewText);
+                Assert.Equal("A · shot 1", image.ReviewText);
                 Assert.Equal([true, false], image.Chips.Select(chip => chip.IsCurrent));
                 Assert.Equal("FAIL", verdict.Text);
                 var first = image.Picture;
 
                 image.Chips[1].Command.Execute(null);
 
-                Assert.Equal("REVIEW A, shot 2 - not live", image.ReviewText);
+                Assert.Equal("A · shot 2", image.ReviewText);
                 Assert.NotSame(first, image.Picture);
                 Assert.Equal("FAIL", verdict.Text);
                 Assert.True(strip.Groups[0].Tiles[1].IsSelected);
@@ -482,17 +482,17 @@ public sealed class FilmStripTests : IDisposable
                 var a = strip.Groups.Single(group => group.Label == "A");
                 strip.ChooseCommand.Execute(a.Tiles[0]);
 
-                Assert.Equal("REVIEW A, shot 1 - not live", shotView.ReviewText);
+                Assert.Equal("A · shot 1", shotView.ReviewText);
                 Assert.Equal(2, shotView.Chips.Count);
-                Assert.Equal("REVIEW A - not live", combined.ReviewText);
+                Assert.Equal("A", combined.ReviewText);
                 Assert.Empty(combined.Chips);
                 Assert.NotNull(combined.Picture);
                 var reviewed = combined.Picture;
 
                 shotView.Chips[1].Command.Execute(null);
 
-                Assert.Equal("REVIEW A, shot 2 - not live", shotView.ReviewText);
-                Assert.Equal("REVIEW A - not live", combined.ReviewText);
+                Assert.Equal("A · shot 2", shotView.ReviewText);
+                Assert.Equal("A", combined.ReviewText);
                 Assert.NotNull(combined.Picture);
             }
         });
