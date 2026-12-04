@@ -1165,15 +1165,26 @@ following a product across stations waits for F26c.
 
 **Agreed: an entry is a part, not a picture.** A part of several shots
 (F26a) or several cameras (F26b) is one entry with its pictures grouped
-in it; a single-picture part is an entry of one. Each tile shows:
+in it; a single-picture part is an entry of one.
 
-- the part's picture, small: by default its last shot's first view,
-  which is the one carrying the part's verdict - or, set in Builder, the
-  first shot that did not pass;
-- a border in the colour of its result (PASS, FAIL, REVIEW and the
-  station's other codes, F33);
-- the Part ID or inspection number, and the time;
-- for a part of several shots, a count badge: "4".
+**Agreed: a part's shots side by side, a divider between parts.** Each
+group shows:
+
+- every shot's picture, small, in shot order - nothing hidden, and a set
+  that came up short plainly shorter than the rest;
+- its **key image** marked with the part's result: a border in the
+  result's colour (PASS green, FAIL red, REVIEW amber, and the station's
+  other codes, F33). The key image is the last shot by default, the one
+  carrying the part's verdict, or, set in Builder, the first shot that
+  did not pass. The other shots stay neutral: a shot before the last has
+  no verdict of its own (decision 95), so colouring it would say what
+  was never judged;
+- the Part ID or inspection number, and the time, once for the group.
+
+A station of many shots a part, or a narrow strip, can instead show
+**the key image only**, one picture a part; a part whose set came up
+short is then marked "3 of 4". Clicking any picture reviews its part,
+opened on that shot.
 
 **Agreed: it goes wherever the screen's designer puts it**, usually under
 the station's Image widget, as the Sirius Client's result history stripe
@@ -1204,8 +1215,9 @@ Builder**, as is going back to live:
 
 - **Moves on** (the default). New parts come in at the front as ever,
   and the part being reviewed stays selected as it moves along. When it
-  reaches the end, it is **held**: kept past the strip's limit for as
-  long as it is being reviewed, and shown at the far end after a gap, so
+  reaches the end, it is **held** - all its shots: kept past the strip's
+  limit for as long as it is being reviewed, and shown at the far end
+  after a gap, so
   twenty new parts never take away what is on the screen. At most one
   part over the limit, so memory stays as set.
 - **Holds still.** The strip stops as it was when the part was chosen,
@@ -1217,8 +1229,8 @@ Builder**, as is going back to live:
   Live, or going back by itself, jumps to the latest.
 
 **For a part of several shots**, the banner has a chip per shot - "1 2 3
-4" - and opens on the last, which carries the part's verdict and what
-the recipe judged from all of them (a blend, combined defects). Each
+4" - and opens on the shot clicked, the key image's by default (the last, which carries the part's verdict and what
+the recipe judged from all of them: a blend, combined defects). Each
 earlier chip shows that shot's pictures and what was drawn on them; the
 part's verdict and values stay on screen, since a shot before the last
 has none of its own (decision 95). The arrow keys step through shots,
@@ -1232,14 +1244,15 @@ station's; how it is shown, each widget's.
 
 | Station setting | Default | |
 |---|---|---|
-| Parts kept | 25 | 1 to 200 |
+| Parts kept | 25 | 1 to 200; parts, not pictures |
 | Memory (MB) | 500 | 25 parts of four 5 MP mono pictures; a part of one picture takes 5 MB |
 | Clear at batch start | on | 17.4 |
 
 | Widget setting | Default | |
 |---|---|---|
-| Show | Pictures | or Results only, the squares; Pictures falls back to them when too small |
-| Tile picture | Last shot | or First failed shot |
+| Show | Pictures | or Results only, a square a part; Pictures falls back to them when too small |
+| Shots | Side by side | every shot, a divider between parts; or Key image only |
+| Key image | Last shot | or First failed shot |
 | Failed only | off | show only parts that did not pass |
 | While reviewing | Moves on | or Holds still (17.2) |
 | Back to live after (s) | 30 | 0 never |
@@ -1282,8 +1295,8 @@ in Builder:
 - **Play**: the last N parts played through at a set speed.
 - **Older than the strip**: scrolling past its end into the saved
   pictures, read from their `.sann` files.
-- **All shots at once**: a part's pictures side by side on the screen,
-  as F20e does in Sirius IV.
+- **All shots at once, large**: a part's pictures side by side in the
+  Image widget while it is reviewed, as F20e does in Sirius IV.
 - **A strip per line**, following a product across stations, with F26c.
 
 ### 17.7 Answered (3 December 2026)
@@ -1302,5 +1315,8 @@ in Builder:
 7. **Where it goes**: anywhere, usually under the Image widget; shown as
    pictures or, small, as results only - the Sirius Client's result
    history stripe (17.2).
-8. **The tile's picture, going back to live, and the strip while
+8. **The key image, going back to live, and the strip while
    reviewing** are settings in Builder (17.3).
+9. **A part's shots side by side**, a divider between parts, the key
+   image carrying the result's colour - rather than one tile with a
+   count badge (17.2).

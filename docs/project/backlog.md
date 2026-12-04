@@ -287,10 +287,10 @@ from you before they start.
 
 - **F35. The film strip** (M) - designed 3 December 2026 (decision 107,
   `runtime-design.md` section 17): a Film Strip widget per station, a
-  tile per part - its pictures grouped, a border in its result's colour,
-  its Part ID and time. Clicking one reviews the part across the
-  station's widgets, counters left live, back to live after 30 s; a chip
-  per shot for a part of several. The last 25 parts within 500 MB kept in
+  part's shots side by side with a divider between parts, its key image
+  in its result's colour, its Part ID and time. Clicking a picture
+  reviews its part across the station's widgets, counters left live,
+  back to live after 30 s. The last 25 parts within 500 MB kept in
   memory by the station, Image Saving or not; cleared at a batch's start
   unless set to keep. Keep and Open in Sirius IV behind a user level.
   Touch, Play, and the saved pictures beyond the strip later.

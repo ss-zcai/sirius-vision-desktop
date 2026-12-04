@@ -4179,8 +4179,10 @@ The user's answers to its questions:
 - **A Film Strip widget per station**, its recent parts newest first; a
   line of several stations gets a strip each.
 - **An entry is a part.** A part of several shots or cameras is one
-  entry, its pictures grouped in it, a chip per shot when reviewing - the
-  user asked whether grouping was hard to design in at the start; it is
+  entry: its shots side by side, a divider between parts, its key image
+  - the last shot, or the first failed - in the result's colour and the
+  others neutral, since a shot before the last has no verdict; or, set
+  in Builder, the key image alone. The user asked whether grouping was hard to design in at the start; it is
   not, since the part has been the unit since F25 and F26a.
 - **Clicking reviews the whole station** - pictures with their shapes,
   verdict, code and values - with a "not live" banner and a Live button,
@@ -4193,7 +4195,7 @@ The user's answers to its questions:
 - **Settings in Builder**, from the user's review of a mock-up against
   the Sirius Client's design: pictures or results only (the Client's
   coloured squares, and what a strip too small for pictures shows); the
-  tile's picture, last shot or first failed; going back to live after a
+  key image, last shot or first failed; going back to live after a
   time or never; and while reviewing, the strip **moving on** - the part
   reviewed held past the limit when it reaches the end, so new parts
   never take it off the screen - or **holding still**, new parts counted
