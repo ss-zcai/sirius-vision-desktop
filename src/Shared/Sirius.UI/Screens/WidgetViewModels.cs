@@ -212,9 +212,18 @@ public sealed class ImageWidgetViewModel(Widget widget) : WidgetViewModel(widget
         }
     }
 
-    /// <summary>Whether <paramref name="snapshot"/> has this viewer's picture.</summary>
+    /// <summary>
+    /// Whether <paramref name="snapshot"/> has this viewer's picture: an
+    /// image result, or a view with a picture in it - a view is published
+    /// at every shot, empty at those before a set's picture is made.
+    /// </summary>
     internal bool Has(InspectionSnapshot snapshot) =>
-        Widget.Name is { } name && snapshot[name] is ViewFrame or ImageData;
+        Widget.Name is { } name && snapshot[name] switch
+        {
+            ImageData => true,
+            ViewFrame view => view.Image is ImageData,
+            _ => false,
+        };
 
     /// <summary>
     /// Every set drawn as one, in socket order, leaving out a set measured

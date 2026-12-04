@@ -44,7 +44,7 @@ public sealed class FilmStripTests : IDisposable
     }
 
     /// <summary>A dark picture that passes and a bright one that fails, in turn; brightness published, and a viewer.</summary>
-    private VisionGraph Recipe(bool combined = false)
+    private VisionGraph Recipe(bool combined = false, bool viewed = false)
     {
         var folder = Path.Combine(_folder, "images");
         Directory.CreateDirectory(folder);
@@ -78,16 +78,29 @@ public sealed class FilmStripTests : IDisposable
             var collect = new CollectImagesNode();
             graph.Add(collect);
             graph.TryConnect(source.ImageOut, collect.ImageIn);
-            Publishing.Publish(graph, collect, PublishedKind.Result, "Average", "Combined");
+
+            if (!viewed)
+            {
+                Publishing.Publish(graph, collect, PublishedKind.Result, "Average", "Combined");
+            }
+            else
+            {
+                // Through a viewer, as most recipes show it: a view is
+                // published at every shot, empty until the set's last.
+                var combinedViewer = new ViewerNode();
+                graph.Add(combinedViewer);
+                graph.TryConnect(collect.AverageOut, combinedViewer.ImageIn);
+                Publishing.Publish(graph, combinedViewer, PublishedKind.View, string.Empty, "Combined");
+            }
         }
 
         return graph;
     }
 
     /// <summary>The standard screen with a strip under it, and the screen running.</summary>
-    private (Project Project, ProjectRuntime Runtime, ScreenViewModel View, FilmStripWidgetViewModel Strip) Running(Action<FilmStripOptions>? options = null, double height = 100, WidgetOrientation orientation = WidgetOrientation.Automatic, bool combined = false)
+    private (Project Project, ProjectRuntime Runtime, ScreenViewModel View, FilmStripWidgetViewModel Strip) Running(Action<FilmStripOptions>? options = null, double height = 100, WidgetOrientation orientation = WidgetOrientation.Automatic, bool combined = false, bool viewed = false)
     {
-        var project = Project.Create(_folder, "Line", Recipe(combined), "Top");
+        var project = Project.Create(_folder, "Line", Recipe(combined, viewed), "Top");
         var runtime = new ProjectRuntime(project);
         var screen = ScreenLayout.Standard(project.Name, runtime.Stations);
         var widget = ScreenLayout.NewWidget(WidgetKind.FilmStrip, 0, 0, "Top");
@@ -430,13 +443,16 @@ public sealed class FilmStripTests : IDisposable
     /// A picture made from the whole set - Collect Images' - comes with the
     /// part's last shot. Live, its viewer keeps the last part's while the
     /// next part's shots come in; reviewed, it shows the part's whichever
-    /// shot is chosen, and says so, while a shot's viewer follows the chips.
+    /// shot is chosen, and says so, while a shot's viewer follows the chips -
+    /// published as an image result, or through a viewer.
     /// </summary>
-    [Fact]
-    public void A_picture_of_the_whole_set_stays_the_parts_whichever_shot_is_chosen() =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_picture_of_the_whole_set_stays_the_parts_whichever_shot_is_chosen(bool viewed) =>
         WpfTestHost.OnStaThread(() =>
         {
-            var (_, runtime, view, strip) = Running(combined: true);
+            var (_, runtime, view, strip) = Running(combined: true, viewed: viewed);
 
             using (runtime)
             using (view)
