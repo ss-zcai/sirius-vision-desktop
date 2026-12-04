@@ -76,13 +76,14 @@ public sealed class FilmStripTests : IDisposable
     }
 
     /// <summary>The standard screen with a strip under it, and the screen running.</summary>
-    private (Project Project, ProjectRuntime Runtime, ScreenViewModel View, FilmStripWidgetViewModel Strip) Running(Action<FilmStripOptions>? options = null, double height = 100)
+    private (Project Project, ProjectRuntime Runtime, ScreenViewModel View, FilmStripWidgetViewModel Strip) Running(Action<FilmStripOptions>? options = null, double height = 100, WidgetOrientation orientation = WidgetOrientation.Automatic)
     {
         var project = Project.Create(_folder, "Line", Recipe(), "Top");
         var runtime = new ProjectRuntime(project);
         var screen = ScreenLayout.Standard(project.Name, runtime.Stations);
         var widget = ScreenLayout.NewWidget(WidgetKind.FilmStrip, 0, 0, "Top");
         widget.Height = height;
+        widget.Orientation = orientation;
         options?.Invoke(widget.StripOptions);
         screen.Widgets.Add(widget);
 
@@ -143,6 +144,83 @@ public sealed class FilmStripTests : IDisposable
                 Assert.True(strip.ShowsResultsOnly);
                 Assert.Null(Assert.Single(Assert.Single(strip.Groups).Tiles).Picture);
             }
+        });
+
+    /// <summary>
+    /// A strip's pictures are as tall as fit under its frame, a part's
+    /// label and a scroll bar - none cut off - or the size chosen, never
+    /// more than fits; made at twice that, for a screen scaled up.
+    /// </summary>
+    [Fact]
+    public void A_strips_pictures_fit_it_or_take_the_size_chosen() =>
+        WpfTestHost.OnStaThread(() =>
+        {
+            var (_, runtime, view, strip) = Running(height: 100);
+
+            using (runtime)
+            using (view)
+            {
+                Trigger(runtime);
+
+                var fits = 100 - FilmStripWidgetViewModel.FrameAcross - 8 - FilmStripWidgetViewModel.LabelHeight;
+                Assert.Equal(fits, strip.TileSize);
+                Assert.Equal(fits, strip.TileHeight);
+                Assert.True(double.IsNaN(strip.TileWidth));
+                Assert.Equal(fits * 2, Assert.Single(strip.Groups[0].Tiles).Picture!.PixelHeight);
+
+                strip.Options.PictureSize = 40;
+                Assert.Equal(40, strip.TileSize);
+
+                strip.Options.PictureSize = 500;
+                Assert.Equal(fits, strip.TileSize);
+            }
+        });
+
+    /// <summary>A strip down, chosen though its box is wide: pictures as wide as chosen, their shape kept.</summary>
+    [Fact]
+    public void A_strip_down_sizes_its_pictures_by_width() =>
+        WpfTestHost.OnStaThread(() =>
+        {
+            var (_, downRuntime, downView, down) = Running(options => options.PictureSize = 60, orientation: WidgetOrientation.Down);
+
+            using (downRuntime)
+            using (downView)
+            {
+                Trigger(downRuntime);
+
+                Assert.True(down.IsVertical);
+                Assert.Equal(60, down.TileWidth);
+                Assert.True(double.IsNaN(down.TileHeight));
+
+                var picture = Assert.Single(down.Groups[0].Tiles).Picture!;
+                Assert.Equal(120, picture.PixelWidth);
+                Assert.Equal(90, picture.PixelHeight);
+            }
+        });
+
+    /// <summary>
+    /// Counts run down a tall narrow box - a row a count - and across a wide
+    /// one, unless chosen otherwise.
+    /// </summary>
+    [Fact]
+    public void Counts_run_down_a_tall_box_or_as_chosen() =>
+        WpfTestHost.OnStaThread(() =>
+        {
+            var widget = new Widget { Kind = WidgetKind.Counter, Station = "Top", Width = 200, Height = 600 };
+            var counts = new CounterWidgetViewModel(widget);
+
+            Assert.True(counts.RunsDown);
+
+            widget.Orientation = WidgetOrientation.Across;
+            Assert.False(counts.RunsDown);
+
+            widget.Orientation = WidgetOrientation.Down;
+            widget.Width = 600;
+            widget.Height = 60;
+            Assert.True(counts.RunsDown);
+
+            widget.Orientation = WidgetOrientation.Automatic;
+            Assert.False(counts.RunsDown);
         });
 
     /// <summary>Failed only: a part that passed is not on the strip.</summary>
@@ -343,6 +421,8 @@ public sealed class FilmStripTests : IDisposable
         widget.StripOptions.Show = StripShow.ResultsOnly;
         widget.StripOptions.WhileReviewing = StripReview.HoldsStill;
         widget.StripOptions.BackToLiveSeconds = 0;
+        widget.StripOptions.PictureSize = 48;
+        widget.Orientation = WidgetOrientation.Down;
 
         var screen = new Screen { Widgets = { widget } };
         var path = Path.Combine(_folder, "Main.screen");
@@ -355,6 +435,8 @@ public sealed class FilmStripTests : IDisposable
         Assert.Equal(StripShow.ResultsOnly, strip.Show);
         Assert.Equal(StripReview.HoldsStill, strip.WhileReviewing);
         Assert.Equal(0, strip.BackToLiveSeconds);
+        Assert.Equal(48, strip.PictureSize);
+        Assert.Equal(WidgetOrientation.Down, loaded.Widgets[0].Orientation);
         Assert.Equal(StripShots.SideBySide, strip.Shots);
         Assert.Equal(1, new Screen().RequiredVersion);
 

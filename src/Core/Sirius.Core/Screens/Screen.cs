@@ -81,6 +81,19 @@ public enum StripReview
     HoldsStill,
 }
 
+/// <summary>Which way a Counts widget or a film strip runs.</summary>
+public enum WidgetOrientation
+{
+    /// <summary>Along its longer side: across when wider than tall, down when taller.</summary>
+    Automatic,
+
+    /// <summary>Left to right.</summary>
+    Across,
+
+    /// <summary>Top to bottom.</summary>
+    Down,
+}
+
 /// <summary>A film strip's own settings (F35, runtime design 17.3).</summary>
 public sealed class FilmStripOptions
 {
@@ -112,6 +125,19 @@ public sealed class FilmStripOptions
     public const int DefaultBackToLive = 30;
 
     public const int MostBackToLive = 3600;
+
+    /// <summary>
+    /// A picture's height on a strip across, its width on one down, in
+    /// screen units - or a square's size, results only; 0 as large as the
+    /// strip allows, which is also the most.
+    /// </summary>
+    [JsonPropertyName("pictureSize")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int PictureSize { get; set; }
+
+    public const int SmallestPictureSize = 8;
+
+    public const int LargestPictureSize = 2000;
 }
 
 /// <summary>What a button does.</summary>
@@ -278,6 +304,19 @@ public sealed class Widget
     /// <summary>A <see cref="SettingStyle.Range"/>'s high end: a second published setting on the same station.</summary>
     [JsonPropertyName("highName")]
     public string? HighName { get; set; }
+
+    /// <summary>
+    /// A Counts widget's or a film strip's direction. Automatic, the
+    /// default, follows its shape; an older version reads every one as
+    /// across, as it was.
+    /// </summary>
+    [JsonPropertyName("orientation")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public WidgetOrientation Orientation { get; set; }
+
+    /// <summary>Whether it runs top to bottom: chosen, or automatic and taller than wide.</summary>
+    [JsonIgnore]
+    public bool RunsDown => Orientation == WidgetOrientation.Down || (Orientation == WidgetOrientation.Automatic && Height > Width);
 
     /// <summary>A film strip's settings; null for anything else, and read as the defaults on a strip without.</summary>
     [JsonPropertyName("strip")]

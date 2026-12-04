@@ -99,8 +99,13 @@ pictures and Sirius IV, and controllers.
   under a "REVIEW - not live" banner, with a chip per shot and a Live
   button, while the counts and the strip go on; back to live after 30 s,
   or never. The station keeps its last 25 parts within 500 MB in memory,
-  whatever Image Saving says. Still to come: Keep and Open in Sirius IV,
+  whatever Image Saving says. Its pictures' size can be set, and a part's
+  label is no longer cut off. Still to come: Keep and Open in Sirius IV,
   and clearing at a batch's start (with F34).
+- **Counts down a tall box.** The Counts widget and the film strip have a
+  Direction: Automatic follows the box's shape, or Across, or Down. Counts
+  down are a row a count - its name left, its number right - for a narrow
+  panel beside the picture.
 
 ---
 

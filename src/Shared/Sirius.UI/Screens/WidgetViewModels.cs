@@ -427,6 +427,9 @@ public sealed class CounterWidgetViewModel(Widget widget) : WidgetViewModel(widg
         return rows.Concat(others).ToArray();
     }
 
+    /// <summary>A row a count, top to bottom: chosen, or automatic and taller than wide.</summary>
+    public bool RunsDown => Widget.RunsDown;
+
     /// <summary>The controller whose parts it counts, or null for a station's pictures.</summary>
     public string? Controller => string.IsNullOrWhiteSpace(Widget.Controller) ? null : Widget.Controller;
 

@@ -162,6 +162,39 @@
             </DataTemplate.Triggers>
         </DataTemplate>
 
+        <!-- Counts: a column a count, across; or a row a count, down - the label left, the number right. -->
+        <ItemsPanelTemplate x:Key="CountsAcross">
+            <UniformGrid Rows="1" />
+        </ItemsPanelTemplate>
+
+        <ItemsPanelTemplate x:Key="CountsDown">
+            <UniformGrid Columns="1" />
+        </ItemsPanelTemplate>
+
+        <DataTemplate x:Key="CountDown">
+            <Grid Margin="0,3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="10" Height="10"
+                             Fill="{Binding Dot}"
+                             VerticalAlignment="Center"
+                             Margin="0,0,6,0"
+                             Visibility="{Binding HasDot, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Text="{Binding Label}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Text.Secondary}" />
+                </StackPanel>
+                <TextBlock Grid.Column="1"
+                           Text="{Binding Value}"
+                           Margin="8,0,0,0"
+                           VerticalAlignment="Center"
+                           FontSize="{Binding DataContext.FontSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                           FontWeight="SemiBold"
+                           Foreground="{Binding Foreground}" />
+            </Grid>
+        </DataTemplate>
+
         <!-- Counts -->
         <DataTemplate DataType="{x:Type screens:CounterWidgetViewModel}">
             <Border CornerRadius="4"
@@ -171,18 +204,14 @@
                     Padding="8,4">
                 <DockPanel VerticalAlignment="Center">
                 <!-- How long an inspection takes: the average and the worst, what a deadline must allow for. -->
-                <TextBlock DockPanel.Dock="Bottom"
+                <TextBlock x:Name="Timing"
+                           DockPanel.Dock="Bottom"
                            Text="{Binding Timing}"
                            FontSize="10"
                            TextTrimming="CharacterEllipsis"
                            Foreground="{StaticResource Text.Secondary}" />
                 <!-- Total, Pass, Fail, Yield - or Total, each of the station's own results in its colour, Yield (F33). -->
-                <ItemsControl ItemsSource="{Binding Cells}" VerticalAlignment="Center" Focusable="False">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <UniformGrid Rows="1" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
+                <ItemsControl x:Name="Cells" ItemsSource="{Binding Cells}" VerticalAlignment="Center" Focusable="False" ItemsPanel="{StaticResource CountsAcross}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <StackPanel Margin="0,0,6,0">
@@ -204,6 +233,14 @@
                 </ItemsControl>
                 </DockPanel>
             </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding RunsDown}" Value="True">
+                    <Setter TargetName="Cells" Property="ItemsPanel" Value="{StaticResource CountsDown}" />
+                    <Setter TargetName="Cells" Property="ItemTemplate" Value="{StaticResource CountDown}" />
+                    <Setter TargetName="Timing" Property="TextWrapping" Value="Wrap" />
+                    <Setter TargetName="Timing" Property="Margin" Value="0,6,0,0" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
 
         <!-- A controller's PLC (F23c): green connected, red not, grey not running. -->
@@ -593,8 +630,10 @@
                                         CommandParameter="{Binding}">
                                     <Border x:Name="Frame" BorderBrush="{Binding Edge}" BorderThickness="1" Background="#111214">
                                         <Image Source="{Binding Picture}"
-                                               Height="{Binding DataContext.TileSize, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                                               Height="{Binding DataContext.TileHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                                               Width="{Binding DataContext.TileWidth, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
                                                MinWidth="16"
+                                               MinHeight="12"
                                                Stretch="Uniform" />
                                     </Border>
                                 </Button>

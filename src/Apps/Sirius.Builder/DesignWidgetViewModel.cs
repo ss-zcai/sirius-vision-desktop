@@ -975,6 +975,23 @@ public sealed class DesignWidgetViewModel : ObservableObject
                 visible: () => CanNeedLevel);
         }
 
+        if (Kind is WidgetKind.Counter or WidgetKind.FilmStrip)
+        {
+            yield return new PropertyRow(
+                "Layout", "Direction", PropertyEditor.Choice,
+                () => Widget.Orientation,
+                value => { if (value is WidgetOrientation orientation) Set(() => Widget.Orientation = orientation, Widget.Orientation, orientation); },
+                Kind == WidgetKind.Counter
+                    ? "Across: a column a count, side by side. Down: a row a count, its name left and its number right - for a tall narrow box. Automatic follows the box's shape."
+                    : "Across: parts left to right, newest first. Down: top to bottom, for a tall narrow strip beside the picture. Automatic follows the box's shape.",
+                options: () => new[]
+                {
+                    new PropertyOption("Automatic (by shape)", WidgetOrientation.Automatic),
+                    new PropertyOption("Across", WidgetOrientation.Across),
+                    new PropertyOption("Down", WidgetOrientation.Down),
+                });
+        }
+
         yield return new PropertyRow("Layout", "X", PropertyEditor.Text, () => Number(X), value => { if (Parse(value) is { } x) EditX = x; }, "From the screen's left edge.");
         yield return new PropertyRow("Layout", "Y", PropertyEditor.Text, () => Number(Y), value => { if (Parse(value) is { } y) EditY = y; }, "From the screen's top edge.");
         yield return new PropertyRow("Layout", "Width", PropertyEditor.Text, () => Number(Width), value => { if (Parse(value) is { } width) EditWidth = width; });
@@ -1077,6 +1094,20 @@ public sealed class DesignWidgetViewModel : ObservableObject
                 new PropertyOption("First failed shot", StripKeyImage.FirstFailed),
             },
             visible: () => Widget.StripOptions.Show == StripShow.Pictures);
+
+        yield return new PropertyRow(
+            "Film strip", "Picture size", PropertyEditor.Text,
+            () => Widget.StripOptions.PictureSize.ToString(System.Globalization.CultureInfo.CurrentCulture),
+            value =>
+            {
+                if (Parse(value) is { } size)
+                {
+                    var wanted = size <= 0 ? 0 : (int)Math.Clamp(Math.Round(size), FilmStripOptions.SmallestPictureSize, FilmStripOptions.LargestPictureSize);
+                    SetStrip(options => options.PictureSize = wanted);
+                }
+            },
+            "Each picture's height on a strip across, its width on a strip down - or a square's size, results only. " +
+            "0 makes them as large as the strip allows; a size larger than fits is made to fit. Pictures keep their shape.");
 
         yield return new PropertyRow(
             "Film strip", "Failed only", PropertyEditor.Check,

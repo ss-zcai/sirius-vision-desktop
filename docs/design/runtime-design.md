@@ -1254,7 +1254,9 @@ station's; how it is shown, each widget's.
 | Show | Pictures | or Results only, a square a part; Pictures falls back to them when too small |
 | Shots | Side by side | every shot, a divider between parts; or Key image only |
 | Key image | Last shot | or First failed shot |
+| Picture size | 0, fit | a picture's height across, its width down, or a square's size; never more than fits (added 4 December) |
 | Failed only | off | show only parts that did not pass |
+| Direction | Automatic | by the box's shape, or Across, or Down - the Counts widget has it too, a row a count down (added 4 December) |
 | While reviewing | Moves on | or Holds still (17.2) |
 | Back to live after (s) | 30 | 0 never |
 

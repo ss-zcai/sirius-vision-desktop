@@ -129,6 +129,7 @@ public sealed class FilmStripWidgetViewModel : WidgetViewModel
     private readonly Dictionary<InspectionSnapshot, BitmapSource?> _thumbnails = new(ReferenceEqualityComparer.Instance);
     private readonly Dispatcher _dispatcher = Dispatcher.CurrentDispatcher;
     private bool _pending;
+    private int _shotsAcross = 1;
 
     public FilmStripWidgetViewModel(Widget widget, ProjectRuntime runtime)
         : base(widget)
@@ -161,11 +162,23 @@ public sealed class FilmStripWidgetViewModel : WidgetViewModel
 
     public bool HasHeldOff => HeldOff.Count > 0;
 
-    /// <summary>Laid out along its longer side: a tall narrow strip runs top to bottom.</summary>
-    public bool IsVertical => Height > Width;
+    /// <summary>Top to bottom: chosen, or automatic and taller than wide.</summary>
+    public bool IsVertical => Widget.RunsDown;
 
     /// <summary>The strip's thickness, across its length, in screen units.</summary>
     public double Across => IsVertical ? Width : Height;
+
+    /// <summary>
+    /// What the strip's frame takes across it: its border, its padding and
+    /// room for the scroll bar that comes once the parts outgrow it.
+    /// </summary>
+    internal const double FrameAcross = 2 + 8 + 11;
+
+    /// <summary>A part's name and time under its pictures, on a strip across.</summary>
+    internal const double LabelHeight = 16;
+
+    /// <summary>What a picture's own frame takes, at its thickest - the key image's - with the gap after it.</summary>
+    internal const double TileFrame = 6 + 2;
 
     /// <summary>
     /// A square a part in its result's colour: chosen, or a strip of
@@ -173,11 +186,40 @@ public sealed class FilmStripWidgetViewModel : WidgetViewModel
     /// </summary>
     public bool ShowsResultsOnly => Options.Show == StripShow.ResultsOnly || Across < SmallestPictures;
 
-    /// <summary>A picture's height on a horizontal strip, its width on a vertical one.</summary>
-    public double TileSize => Math.Max(16, Across - 26);
+    /// <summary>
+    /// A picture's height on a strip across, its width on one down: the
+    /// size chosen, but no more than fits - on a strip down, with a part's
+    /// shots side by side in its width.
+    /// </summary>
+    public double TileSize
+    {
+        get
+        {
+            var fits = IsVertical
+                ? (Across - FrameAcross - 9 - _shotsAcross * TileFrame) / _shotsAcross
+                : Across - FrameAcross - 2 - 6 - LabelHeight;
 
-    /// <summary>A square's size, results only.</summary>
-    public double SquareSize => Math.Clamp(Across - 8, 8, 40);
+            fits = Math.Max(16, Math.Floor(fits));
+
+            return Options.PictureSize > 0 ? Math.Clamp(Options.PictureSize, 16, fits) : fits;
+        }
+    }
+
+    /// <summary>A picture's width, on a strip down; automatic across.</summary>
+    public double TileWidth => IsVertical ? TileSize : double.NaN;
+
+    /// <summary>A picture's height, on a strip across; automatic down.</summary>
+    public double TileHeight => IsVertical ? double.NaN : TileSize;
+
+    /// <summary>A square's size, results only: the size chosen, else as large as fits up to 40, never more than fits.</summary>
+    public double SquareSize
+    {
+        get
+        {
+            var fits = Math.Max(8, Across - FrameAcross - 3);
+            return Options.PictureSize > 0 ? Math.Clamp(Options.PictureSize, 8, fits) : Math.Min(fits, 40);
+        }
+    }
 
     /// <summary>A picture or square clicked: the screen reviews its part (17.2).</summary>
     public IRelayCommand<StripTile> ChooseCommand { get; }
@@ -211,6 +253,21 @@ public sealed class FilmStripWidgetViewModel : WidgetViewModel
 
         Groups.Clear();
         HeldOff.Clear();
+
+        // A strip down fits a part's shots in its width: as many as the
+        // most a part has, so pictures keep their size as a part fills.
+        var across = Options.Shots == StripShots.KeyImageOnly || _history is null
+            ? 1
+            : _history.Parts.Concat(_history.HeldOff).Select(part => Math.Max(part.Expected, part.Shots.Count)).DefaultIfEmpty(1).Max();
+
+        if (across != _shotsAcross)
+        {
+            _shotsAcross = Math.Max(1, across);
+            _thumbnails.Clear();
+            OnPropertyChanged(nameof(TileSize));
+            OnPropertyChanged(nameof(TileWidth));
+            OnPropertyChanged(nameof(TileHeight));
+        }
 
         if (_history is not null)
         {
@@ -314,7 +371,9 @@ public sealed class FilmStripWidgetViewModel : WidgetViewModel
         if (_thumbnails.TryGetValue(snapshot, out var made))
             return made;
 
-        made = Small(PictureOf(snapshot), (int)Math.Ceiling(TileSize * 2));
+        // Twice the size it shows, for a screen scaled up; bounded only the way the strip bounds it.
+        var size = (int)Math.Ceiling(TileSize * 2);
+        made = IsVertical ? Small(PictureOf(snapshot), size, int.MaxValue) : Small(PictureOf(snapshot), int.MaxValue, size);
         _thumbnails[snapshot] = made;
         return made;
     }
@@ -335,18 +394,19 @@ public sealed class FilmStripWidgetViewModel : WidgetViewModel
                ?? snapshot.Values.Values.OfType<ImageData>().FirstOrDefault();
     }
 
-    /// <summary><paramref name="image"/> no taller than <paramref name="height"/> pixels, as a frozen bitmap.</summary>
-    internal static BitmapSource? Small(ImageData? image, int height)
+    /// <summary><paramref name="image"/> no wider than <paramref name="width"/> nor taller than <paramref name="height"/> pixels, as a frozen bitmap.</summary>
+    internal static BitmapSource? Small(ImageData? image, int width, int height)
     {
-        if (image is null || image.IsDisposed || image.Height <= 0)
+        if (image is null || image.IsDisposed || image.Height <= 0 || image.Width <= 0)
             return null;
 
-        if (image.Height <= height)
+        if (image.Height <= height && image.Width <= width)
             return MatImageConverter.ToBitmapSource(image);
 
-        var scale = (double)height / image.Height;
+        var scale = Math.Min((double)width / image.Width, (double)height / image.Height);
         using var small = new Mat();
-        CvInvoke.Resize(image.Mat, small, new System.Drawing.Size(Math.Max(1, (int)(image.Width * scale)), height), 0, 0, Inter.Area);
+        var size = new System.Drawing.Size(Math.Max(1, (int)Math.Round(image.Width * scale)), Math.Max(1, (int)Math.Round(image.Height * scale)));
+        CvInvoke.Resize(image.Mat, small, size, 0, 0, Inter.Area);
         return MatImageConverter.ToBitmapSource(small, MatImageConverter.Auto, image.Bits == 0 ? MatImageConverter.FullRange : image.Bits);
     }
 
