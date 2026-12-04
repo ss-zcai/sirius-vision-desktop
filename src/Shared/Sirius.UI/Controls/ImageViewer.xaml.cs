@@ -2757,24 +2757,64 @@ public partial class ImageViewer : UserControl
 
     private void OnMouseDown(object sender, MouseButtonEventArgs e)
     {
+        switch (Press(e.GetPosition(Surface), e.ChangedButton, e.ClickCount))
+        {
+            case Pressed.Drag:
+                Surface.CaptureMouse();
+                e.Handled = true;
+                break;
+
+            case Pressed.Click:
+                e.Handled = true;
+                break;
+        }
+    }
+
+    /// <summary>What a press began.</summary>
+    internal enum Pressed
+    {
+        /// <summary>Nothing: not the viewer's.</summary>
+        None,
+
+        /// <summary>A click, done: there is no release to wait for.</summary>
+        Click,
+
+        /// <summary>A drag, followed until the release.</summary>
+        Drag,
+    }
+
+    /// <summary>
+    /// Whether a drawing tool is between measurements: chosen, with nothing
+    /// of the next one placed yet. A press on an annotation then edits it
+    /// rather than starting another on top of it.
+    /// </summary>
+    private bool BetweenMeasurements =>
+        ActiveTool is not (ViewerTool.None or ViewerTool.Ring or ViewerTool.Path)
+        && ShowMeasurements
+        && _pending.Count == 0
+        && !_dragAnchored;
+
+    /// <summary>A press on the picture, at <paramref name="screen"/>: what it takes hold of.</summary>
+    internal Pressed Press(Point screen, MouseButton button, int clickCount = 1)
+    {
         if (ImageSource is null)
-            return;
+            return Pressed.None;
 
         Focus();
-        _dragStartScreen = e.GetPosition(Surface);
+        _dragStartScreen = screen;
         _dragStartImage = ScreenToImage(_dragStartScreen);
         _dragStartRoi = Roi;
 
         // Panning stays on the middle button (and Alt) so the image can still
         // be moved mid-measurement.
-        if (e.ChangedButton == MouseButton.Middle ||
-            (e.ChangedButton == MouseButton.Left && Keyboard.Modifiers == ModifierKeys.Alt))
+        if (button == MouseButton.Middle ||
+            (button == MouseButton.Left && Keyboard.Modifiers == ModifierKeys.Alt))
         {
             _dragMode = DragMode.Pan;
         }
-        else if (e.ChangedButton != MouseButton.Left)
+        else if (button != MouseButton.Left)
         {
-            return;
+            return Pressed.None;
         }
         else if (ActiveTool == ViewerTool.Ring)
         {
@@ -2783,47 +2823,41 @@ public partial class ImageViewer : UserControl
             // annotation, so nothing should be added to _measurements and
             // nothing should be selectable afterwards.
             AddRingClick(ClampToImage(_dragStartImage));
-            e.Handled = true;
-            return;
+            return Pressed.Click;
         }
         else if (ActiveTool == ViewerTool.Path)
         {
             // Writes a parameter, as the band does, so it keeps out of the
             // measurement gesture sequence.
-            AddPathClick(ClampToImage(_dragStartImage), e.ClickCount);
-            e.Handled = true;
-            return;
+            AddPathClick(ClampToImage(_dragStartImage), clickCount);
+            return Pressed.Click;
+        }
+        else if ((ActiveTool == ViewerTool.None || BetweenMeasurements)
+                 && HitTestHandle(_dragStartScreen) is var handle and >= 0)
+        {
+            // A handle on the selected measurement wins over the region: it is
+            // the more specific target, and it is only there once selected.
+            // With a drawing tool too, between measurements: a rectangle just
+            // drawn is turned by its knob straight away, without going back
+            // to the pointer first.
+            GrabHandle(handle);
+        }
+        else if (BetweenMeasurements && PickMeasurement(_dragStartScreen) is { } touched)
+        {
+            // An annotation's outline, with a drawing tool: selected, or
+            // moved once selected, as with the pointer - not drawn over.
+            if (!PressMeasurement(touched))
+                return Pressed.Click;
         }
         else if (ActiveTool != ViewerTool.None && ShowMeasurements)
         {
             if (!BeginMeasureStep(ClampToImage(_dragStartImage)))
             {
                 // A click-only step: there is no release to wait for.
-                e.Handled = true;
-                return;
+                return Pressed.Click;
             }
 
             _dragMode = DragMode.Measure;
-        }
-        else if (HitTestHandle(_dragStartScreen) is var handle and >= 0)
-        {
-            // A handle on the selected measurement wins over the region: it is
-            // the more specific target, and it is only there once selected.
-            _editIndex = handle;
-            _dragMode = DragMode.MovePoint;
-
-            // A rectangle's corners and knob work from where it started.
-            if (_selected is { Tool: ViewerTool.Rectangle } rectangle)
-            {
-                _editStart = new List<Point>(rectangle.Points);
-
-                var centre = new Point(
-                    (_editStart[0].X + _editStart[2].X) / 2,
-                    (_editStart[0].Y + _editStart[2].Y) / 2);
-
-                _dragStartBearing = Math.Atan2(
-                    _dragStartImage.Y - centre.Y, _dragStartImage.X - centre.X) * 180 / Math.PI;
-            }
         }
         else if (HitTestPath(_dragStartScreen) is not PathPart.None)
         {
@@ -2867,23 +2901,12 @@ public partial class ImageViewer : UserControl
             // which are editable and so have the stronger claim on a click.
             SelectedShapeIndex = shapeIndex;
             Select(null);
-            e.Handled = true;
-            return;
+            return Pressed.Click;
         }
         else if (PickMeasurement(_dragStartScreen) is { } hit)
         {
-            // The first click only selects. Moving is reserved for a drag on
-            // something already selected, so clicking to read a value cannot
-            // nudge it off the feature it was taken from.
-            if (!ReferenceEquals(hit, _selected))
-            {
-                Select(hit);
-                e.Handled = true;
-                return;
-            }
-
-            _editStart = new List<Point>(hit.Points);
-            _dragMode = DragMode.MoveMeasurement;
+            if (!PressMeasurement(hit))
+                return Pressed.Click;
         }
         else if (IsRoiEnabled)
         {
@@ -2903,8 +2926,49 @@ public partial class ImageViewer : UserControl
             _dragMode = DragMode.Pan;
         }
 
-        Surface.CaptureMouse();
-        e.Handled = true;
+        return Pressed.Drag;
+    }
+
+    /// <summary>One of the selected measurement's handles taken hold of.</summary>
+    private void GrabHandle(int handle)
+    {
+        _editIndex = handle;
+        _dragMode = DragMode.MovePoint;
+
+        // A rectangle's corners and knob work from where it started.
+        if (_selected is { Tool: ViewerTool.Rectangle } rectangle)
+        {
+            _editStart = new List<Point>(rectangle.Points);
+
+            var centre = new Point(
+                (_editStart[0].X + _editStart[2].X) / 2,
+                (_editStart[0].Y + _editStart[2].Y) / 2);
+
+            _dragStartBearing = Math.Atan2(
+                _dragStartImage.Y - centre.Y, _dragStartImage.X - centre.X) * 180 / Math.PI;
+        }
+    }
+
+    /// <summary>
+    /// A measurement's outline pressed: selected if it was not, and false;
+    /// else taken hold of to move, and true.
+    /// </summary>
+    /// <remarks>
+    /// The first click only selects. Moving is reserved for a drag on
+    /// something already selected, so clicking to read a value cannot nudge
+    /// it off the feature it was taken from.
+    /// </remarks>
+    private bool PressMeasurement(Measurement hit)
+    {
+        if (!ReferenceEquals(hit, _selected))
+        {
+            Select(hit);
+            return false;
+        }
+
+        _editStart = new List<Point>(hit.Points);
+        _dragMode = DragMode.MoveMeasurement;
+        return true;
     }
 
     private void OnMouseMove(object sender, MouseEventArgs e)
@@ -2940,6 +3004,14 @@ public partial class ImageViewer : UserControl
             else if (ActiveTool == ViewerTool.None)
             {
                 UpdateCursor(screen);
+            }
+            else if (BetweenMeasurements)
+            {
+                // What a press would take: a handle or an annotation to
+                // edit, else the crosshair of a new one.
+                Surface.Cursor = HitTestHandle(screen) is var handle and >= 0
+                    ? HandleCursor(handle)
+                    : MeasurementCursor(screen) ?? Cursors.Cross;
             }
 
             return;
