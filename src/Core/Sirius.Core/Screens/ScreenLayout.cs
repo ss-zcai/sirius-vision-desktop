@@ -316,6 +316,15 @@ public static class ScreenLayout
                 continue;
             }
 
+            // A strip's picture is its choice: blank for the first view the station publishes.
+            if (widget.Kind == WidgetKind.FilmStrip)
+            {
+                if (!string.IsNullOrWhiteSpace(widget.Name) && Publishing.Find(station.Recipe, widget.Name) is not { Found: true })
+                    problems.Add($"{label}: station '{station.Name}' publishes no '{widget.Name}'.");
+
+                continue;
+            }
+
             if (!NeedsName(widget.Kind))
                 continue;
 
@@ -364,6 +373,7 @@ public static class ScreenLayout
             WidgetKind.Button => (140.0, 36.0, 16.0),
             WidgetKind.Logo => (160.0, 60.0, 16.0),
             WidgetKind.Controller => (320.0, 64.0, 15.0),
+            WidgetKind.FilmStrip => (640.0, 100.0, 12.0),
             WidgetKind.Text => (240.0, 36.0, 18.0),
             _ => (300.0, 30.0, 15.0),
         };
@@ -379,6 +389,7 @@ public static class ScreenLayout
             Station = NeedsStation(kind) || kind == WidgetKind.Button ? station : null,
             Action = kind == WidgetKind.Button ? WidgetAction.Trigger : null,
             Text = kind == WidgetKind.Text ? "Text" : null,
+            Strip = kind == WidgetKind.FilmStrip ? new FilmStripOptions() : null,
         };
     }
 
@@ -424,7 +435,7 @@ public static class ScreenLayout
 
     /// <summary>Whether a widget of this kind shows a station's values.</summary>
     public static bool NeedsStation(WidgetKind kind) =>
-        kind is WidgetKind.Image or WidgetKind.Verdict or WidgetKind.Value or WidgetKind.Counter or WidgetKind.Setting;
+        kind is WidgetKind.Image or WidgetKind.Verdict or WidgetKind.Value or WidgetKind.Counter or WidgetKind.Setting or WidgetKind.FilmStrip;
 
     /// <summary>Whether a widget of this kind shows one published name.</summary>
     public static bool NeedsName(WidgetKind kind) =>

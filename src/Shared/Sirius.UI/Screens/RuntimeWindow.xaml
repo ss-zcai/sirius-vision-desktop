@@ -18,6 +18,19 @@
         not find, and the way out.
     -->
     <Window.Resources>
+        <!-- A film strip (F35): a click target with no look of its own. -->
+        <Style x:Key="StripButton" TargetType="Button">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <ContentPresenter />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- Fixed text -->
         <DataTemplate DataType="{x:Type screens:TextWidgetViewModel}">
             <TextBlock Text="{Binding Text}"
@@ -41,12 +54,63 @@
 
         <!-- A station's picture -->
         <DataTemplate DataType="{x:Type screens:ImageWidgetViewModel}">
-            <Border BorderBrush="{StaticResource Surface.Border}" BorderThickness="1">
-                <controls:ImageViewer IsDisplayOnly="True"
-                                      Background="{Binding Background}"
-                                      ImageSource="{Binding Picture}"
-                                      Shapes="{Binding Shapes}" />
+            <Border x:Name="Frame" BorderBrush="{StaticResource Surface.Border}" BorderThickness="1">
+                <Grid>
+                    <controls:ImageViewer IsDisplayOnly="True"
+                                          Background="{Binding Background}"
+                                          ImageSource="{Binding Picture}"
+                                          Shapes="{Binding Shapes}" />
+                    <!-- A part from the film strip, in place of the latest (F35): which, its shots, and the way back. -->
+                    <Border VerticalAlignment="Top"
+                            Background="#E63E3420"
+                            BorderBrush="#D9A33A"
+                            BorderThickness="0,0,0,1"
+                            Padding="8,4"
+                            Visibility="{Binding IsReviewing, Converter={StaticResource BoolToVisibility}}">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right"
+                                    Content="{Binding LiveText}"
+                                    Command="{Binding LiveCommand}"
+                                    Padding="10,2"
+                                    Margin="8,0,0,0" />
+                            <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding Chips}" Focusable="False" VerticalAlignment="Center">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type screens:ShotChip}">
+                                        <Button Style="{StaticResource StripButton}" Command="{Binding Command}" Margin="2,0">
+                                            <Border x:Name="Chip" CornerRadius="9" MinWidth="22" Padding="6,1" BorderThickness="1" BorderBrush="#D9A33A">
+                                                <TextBlock x:Name="Number" Text="{Binding Text}" FontSize="12" HorizontalAlignment="Center" Foreground="#F7EBD4" />
+                                            </Border>
+                                        </Button>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                <Setter TargetName="Chip" Property="Background" Value="#D9A33A" />
+                                                <Setter TargetName="Number" Property="Foreground" Value="#1E1F22" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock Text="{Binding ReviewText}"
+                                       VerticalAlignment="Center"
+                                       FontSize="13"
+                                       FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="#F7EBD4" />
+                        </DockPanel>
+                    </Border>
+                </Grid>
             </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsReviewing}" Value="True">
+                    <Setter TargetName="Frame" Property="BorderBrush" Value="#D9A33A" />
+                    <Setter TargetName="Frame" Property="BorderThickness" Value="2" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
 
         <!-- PASS / FAIL -->
@@ -502,6 +566,141 @@
                     Command="{Binding Command}"
                     FontSize="{Binding FontSize}" />
         </DataTemplate>
+        <ItemsPanelTemplate x:Key="StripAcross">
+            <StackPanel Orientation="Horizontal" />
+        </ItemsPanelTemplate>
+
+        <ItemsPanelTemplate x:Key="StripDown">
+            <StackPanel Orientation="Vertical" />
+        </ItemsPanelTemplate>
+
+        <!-- A part as pictures: its shots side by side, the key image in the result's colour, a divider after it. -->
+        <DataTemplate x:Key="StripPictures" DataType="{x:Type screens:StripGroup}">
+            <Border x:Name="Part"
+                    Margin="0,0,5,0"
+                    Padding="2,2,6,0"
+                    CornerRadius="3"
+                    BorderThickness="0,0,1,0"
+                    BorderBrush="{StaticResource Surface.Border}"
+                    ToolTip="{Binding ToolTip}">
+                <StackPanel>
+                    <ItemsControl ItemsSource="{Binding Tiles}" Focusable="False" ItemsPanel="{StaticResource StripAcross}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type screens:StripTile}">
+                                <Button Style="{StaticResource StripButton}"
+                                        Margin="0,0,2,0"
+                                        Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                                        CommandParameter="{Binding}">
+                                    <Border x:Name="Frame" BorderBrush="{Binding Edge}" BorderThickness="1" Background="#111214">
+                                        <Image Source="{Binding Picture}"
+                                               Height="{Binding DataContext.TileSize, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                                               MinWidth="16"
+                                               Stretch="Uniform" />
+                                    </Border>
+                                </Button>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsKey}" Value="True">
+                                        <Setter TargetName="Frame" Property="BorderThickness" Value="3" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                        <Setter TargetName="Frame" Property="BorderBrush" Value="{StaticResource Accent}" />
+                                        <Setter TargetName="Frame" Property="BorderThickness" Value="3" />
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock FontSize="10" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" Foreground="{StaticResource Text.Secondary}">
+                        <Run Text="{Binding Label, Mode=OneWay}" Foreground="{StaticResource Text.Primary}" /><Run Text="  " /><Run Text="{Binding Time, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Short, Mode=OneWay}" Foreground="#F8C4C4" />
+                    </TextBlock>
+                </StackPanel>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter TargetName="Part" Property="Background" Value="#2A3A52" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- A part as its result alone: a square in its colour, the Sirius Client's result history stripe. -->
+        <DataTemplate x:Key="StripSquares" DataType="{x:Type screens:StripGroup}">
+            <Button Style="{StaticResource StripButton}"
+                    Margin="0,0,3,3"
+                    ToolTip="{Binding ToolTip}"
+                    Command="{Binding DataContext.ChooseCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                    CommandParameter="{Binding Tiles[0]}">
+                <Border x:Name="Square"
+                        Background="{Binding Result}"
+                        BorderBrush="#111214"
+                        BorderThickness="1"
+                        Width="{Binding DataContext.SquareSize, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                        Height="{Binding DataContext.SquareSize, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" />
+            </Button>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                    <Setter TargetName="Square" Property="BorderBrush" Value="{StaticResource Accent}" />
+                    <Setter TargetName="Square" Property="BorderThickness" Value="3" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- A lane of parts: along the strip, pictures or squares. -->
+        <Style x:Key="StripLane" TargetType="ItemsControl">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="ItemsPanel" Value="{StaticResource StripAcross}" />
+            <Setter Property="ItemTemplate" Value="{StaticResource StripPictures}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsVertical}" Value="True">
+                    <Setter Property="ItemsPanel" Value="{StaticResource StripDown}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding ShowsResultsOnly}" Value="True">
+                    <Setter Property="ItemTemplate" Value="{StaticResource StripSquares}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- A station's recent parts, newest first (F35). -->
+        <DataTemplate DataType="{x:Type screens:FilmStripWidgetViewModel}">
+            <Border CornerRadius="4"
+                    Background="{StaticResource Surface.Panel}"
+                    BorderBrush="{StaticResource Surface.Border}"
+                    BorderThickness="1"
+                    Padding="4">
+                <Grid>
+                    <ScrollViewer x:Name="Scroller"
+                                  Focusable="False"
+                                  PanningMode="Both"
+                                  HorizontalScrollBarVisibility="Auto"
+                                  VerticalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="Lane" Orientation="Horizontal">
+                            <ItemsControl ItemsSource="{Binding Groups}" Style="{StaticResource StripLane}" />
+                            <!-- The part being reviewed, held past the end. -->
+                            <TextBlock Text="older"
+                                       Margin="10,0,6,0"
+                                       VerticalAlignment="Center"
+                                       FontSize="10"
+                                       Foreground="{StaticResource Text.Secondary}"
+                                       Visibility="{Binding HasHeldOff, Converter={StaticResource BoolToVisibility}}" />
+                            <ItemsControl ItemsSource="{Binding HeldOff}" Style="{StaticResource StripLane}" />
+                        </StackPanel>
+                    </ScrollViewer>
+                    <TextBlock Text="{Binding Empty}"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               FontSize="12"
+                               Foreground="{StaticResource Text.Secondary}"
+                               Visibility="{Binding Empty, Converter={StaticResource NullToVisibility}}" />
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsVertical}" Value="True">
+                    <Setter TargetName="Lane" Property="Orientation" Value="Vertical" />
+                    <Setter TargetName="Scroller" Property="HorizontalScrollBarVisibility" Value="Disabled" />
+                    <Setter TargetName="Scroller" Property="VerticalScrollBarVisibility" Value="Auto" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
         <!-- A screen's widgets, each where it was put: the page's, and a popup's. -->
         <Style x:Key="ScreenCanvas" TargetType="ItemsControl">
             <Setter Property="Width" Value="{Binding Width}" />

@@ -1142,8 +1142,9 @@ folder's by day, and lists the batch in its Annotations panel.
 
 ## 17. The film strip
 
-Discussed and its questions answered 3 December 2026. **No code yet.**
-Backlog F35, decision 107.
+Discussed and its questions answered 3 December 2026. **Built 4
+December** but for Keep, Open in Sirius IV (17.5) and clearing at a
+batch's start (17.4, with F34). Backlog F35, decision 107.
 
 ### 17.1 Why
 

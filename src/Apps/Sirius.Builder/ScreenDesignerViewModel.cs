@@ -167,6 +167,7 @@ public sealed partial class ScreenDesignerViewModel : ObservableObject
         new(WidgetKind.Text, "Text", "Fixed text: a title, a label, an instruction.", "ph_text"),
         new(WidgetKind.Logo, "Logo", "A picture from the project folder: the customer's or yours.", "ph_trademark"),
         new(WidgetKind.Controller, "Controller", "A controller's PLC: connected or not, what last started a pass, what last went wrong.", "ph_controller"),
+        new(WidgetKind.FilmStrip, "Film Strip", "A station's recent parts, newest first, in their results' colours. Click one to review it across the station's widgets.", "ph_image_sequence"),
     ];
 
     // ---- the property grid ------------------------------------------------

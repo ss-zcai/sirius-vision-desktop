@@ -33,6 +33,85 @@ public enum WidgetKind
 
     /// <summary>A controller's PLC: connected or not, what last started a pass, what last went wrong (F23c).</summary>
     Controller,
+
+    /// <summary>
+    /// A station's recent parts, newest first; one clicked is reviewed
+    /// across the station's widgets (F35, runtime design 17).
+    /// </summary>
+    FilmStrip,
+}
+
+/// <summary>How a film strip shows its parts.</summary>
+public enum StripShow
+{
+    /// <summary>Small pictures, each part's key image in its result's colour.</summary>
+    Pictures,
+
+    /// <summary>A square a part in its result's colour - the Sirius Client's result history stripe.</summary>
+    ResultsOnly,
+}
+
+/// <summary>How a film strip shows a part of several shots.</summary>
+public enum StripShots
+{
+    /// <summary>Every shot, a divider between parts.</summary>
+    SideBySide,
+
+    /// <summary>The key image alone, one picture a part.</summary>
+    KeyImageOnly,
+}
+
+/// <summary>Which of a part's shots carries its result's colour.</summary>
+public enum StripKeyImage
+{
+    /// <summary>The last, which carries the part's verdict.</summary>
+    LastShot,
+
+    /// <summary>The first shot that went wrong on its own, else the last.</summary>
+    FirstFailed,
+}
+
+/// <summary>What a film strip does while one of its parts is reviewed.</summary>
+public enum StripReview
+{
+    /// <summary>New parts come in at the front; the one reviewed is held when it reaches the end.</summary>
+    MovesOn,
+
+    /// <summary>The strip stays as it was, new parts counted on the Live button until it is pressed.</summary>
+    HoldsStill,
+}
+
+/// <summary>A film strip's own settings (F35, runtime design 17.3).</summary>
+public sealed class FilmStripOptions
+{
+    [JsonPropertyName("show")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public StripShow Show { get; set; }
+
+    [JsonPropertyName("shots")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public StripShots Shots { get; set; }
+
+    [JsonPropertyName("keyImage")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public StripKeyImage KeyImage { get; set; }
+
+    /// <summary>Show only the parts that did not pass.</summary>
+    [JsonPropertyName("failedOnly")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FailedOnly { get; set; }
+
+    [JsonPropertyName("whileReviewing")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public StripReview WhileReviewing { get; set; }
+
+    /// <summary>Seconds without a touch before a review goes back to live; 0 never.</summary>
+    [JsonPropertyName("backToLive")]
+    public int BackToLiveSeconds { get; set; } = DefaultBackToLive;
+
+    public const int DefaultBackToLive = 30;
+
+    public const int MostBackToLive = 3600;
 }
 
 /// <summary>What a button does.</summary>
@@ -199,6 +278,14 @@ public sealed class Widget
     /// <summary>A <see cref="SettingStyle.Range"/>'s high end: a second published setting on the same station.</summary>
     [JsonPropertyName("highName")]
     public string? HighName { get; set; }
+
+    /// <summary>A film strip's settings; null for anything else, and read as the defaults on a strip without.</summary>
+    [JsonPropertyName("strip")]
+    public FilmStripOptions? Strip { get; set; }
+
+    /// <summary>A film strip's settings, the defaults when it has none written.</summary>
+    [JsonIgnore]
+    public FilmStripOptions StripOptions => Strip ??= new FilmStripOptions();
 }
 
 /// <summary>
@@ -224,10 +311,11 @@ public sealed class Screen
     /// The newest format this build reads. A screen is written in the
     /// oldest format that holds it - 1 unless it is a popup or opens
     /// screens - so a project using neither still opens in a build from
-    /// before there were several.
+    /// before there were several. 3 with a level asked for (F2), so a
+    /// build that does not know levels refuses the screen rather than show
+    /// it unlocked; 4 with a film strip (F35).
     /// </summary>
-    /// <summary>3 with a level asked for (F2), so a build that does not know levels refuses the screen rather than show it unlocked.</summary>
-    public const int CurrentVersion = 3;
+    public const int CurrentVersion = 4;
 
     /// <summary>The start screen's name: the page shown first, and the one screen every project has.</summary>
     public const string StartName = "Main";
@@ -247,12 +335,15 @@ public sealed class Screen
     public ScreenKind Kind { get; set; }
 
     /// <summary>
-    /// The format this screen needs: 3 with a level asked for, 2 for a
-    /// popup or a button opening or closing screens, else 1.
+    /// The format this screen needs: 4 with a film strip, 3 with a level
+    /// asked for, 2 for a popup or a button opening or closing screens,
+    /// else 1.
     /// </summary>
     [JsonIgnore]
     public int RequiredVersion =>
-        Needs is not null || Widgets.Any(widget => widget.Needs is not null || widget.Action is WidgetAction.LogInOut)
+        Widgets.Any(widget => widget.Kind == WidgetKind.FilmStrip)
+            ? 4
+            : Needs is not null || Widgets.Any(widget => widget.Needs is not null || widget.Action is WidgetAction.LogInOut)
             ? 3
             : Kind == ScreenKind.Popup || Widgets.Any(widget => widget.Kind == WidgetKind.Button && widget.Action is WidgetAction.OpenScreen or WidgetAction.Close)
                 ? 2

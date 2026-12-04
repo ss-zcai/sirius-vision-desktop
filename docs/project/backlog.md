@@ -285,7 +285,9 @@ from you before they start.
   named set of line settings, given to the recipe as a value. Reports,
   and test and benchmark batches, later.
 
-- **F35. The film strip** (M) - designed 3 December 2026 (decision 107,
+- **F35. The film strip** (M) - built 4 December 2026 but for Keep,
+  Open in Sirius IV, and clearing at a batch's start (with F34);
+  designed 3 December 2026 (decision 107,
   `runtime-design.md` section 17): a Film Strip widget per station, a
   part's shots side by side with a divider between parts, its key image
   in its result's colour, its Part ID and time. Clicking a picture

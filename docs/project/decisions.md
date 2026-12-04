@@ -4173,8 +4173,9 @@ we could use enabled annotation for outputs".
 
 ## 107. The film strip: a part an entry, reviewed across the station (F35)
 
-3 December 2026, designed in `runtime-design.md` section 17; no code yet.
-The user's answers to its questions:
+3 December 2026, designed in `runtime-design.md` section 17; built 4
+December but for Keep, Open in Sirius IV and clearing at a batch's
+start. The user's answers to its questions:
 
 - **A Film Strip widget per station**, its recent parts newest first; a
   line of several stations gets a strip each.

@@ -119,6 +119,9 @@ public sealed class ScreenViewModel : ObservableObject, IDisposable, IScreenNavi
     private ScreenPageViewModel _page;
     private ScreenPageViewModel? _popup;
     private IReadOnlyList<WorkflowRunner> _controllers = [];
+    private readonly Dictionary<StationRunner, Review> _reviews = [];
+    private readonly HashSet<StationRunner> _drawNext = [];
+    private System.Windows.Threading.DispatcherTimer? _reviewClock;
 
     /// <summary>A screen alone, as a project had before there were several.</summary>
     public ScreenViewModel(Screen screen, ProjectRuntime runtime, string projectFolder, IEnumerable<string>? problems = null)
@@ -145,6 +148,9 @@ public sealed class ScreenViewModel : ObservableObject, IDisposable, IScreenNavi
 
         foreach (var (_, widget) in _all)
             widget.Access = this;
+
+        foreach (var strip in _all.Select(entry => entry.Widget).OfType<FilmStripWidgetViewModel>())
+            strip.Chosen += OnChosen;
 
         LogInOutCommand = new AsyncRelayCommand(LogInOutAsync);
 
@@ -316,6 +322,7 @@ public sealed class ScreenViewModel : ObservableObject, IDisposable, IScreenNavi
         WidgetKind.Button => new ButtonWidgetViewModel(widget, _runtime, this, page.Kind),
         WidgetKind.Logo => new LogoWidgetViewModel(widget, projectFolder),
         WidgetKind.Controller => new ControllerWidgetViewModel(widget),
+        WidgetKind.FilmStrip => new FilmStripWidgetViewModel(widget, _runtime),
         _ => new TextWidgetViewModel(widget),
     };
 
@@ -334,12 +341,21 @@ public sealed class ScreenViewModel : ObservableObject, IDisposable, IScreenNavi
 
         pacing.Inspected();
 
-        // A single trigger is always drawn; a run, at the screen's pace.
-        var draw = station.State != StationState.Running || pacing.IsDue(now);
+        // A single trigger is always drawn; a run, at the screen's pace -
+        // and the first after a review, so live is back at once.
+        var draw = station.State != StationState.Running || pacing.IsDue(now) || _drawNext.Remove(station);
+        var review = _reviews.GetValueOrDefault(station);
+
+        if (review is not null && !snapshot.Received)
+        {
+            review.Arrived++;
+            ShowBanner(station, review);
+        }
 
         foreach (var (screen, widget) in _all)
         {
-            if (widget.Follows(station))
+            // Reviewing: the station's widgets keep the part chosen; its counts and strips go on.
+            if (widget.Follows(station) && (review is null || !IsReviewed(widget)))
                 widget.Inspected(station, snapshot, draw && screen.IsShown);
         }
 
@@ -369,7 +385,8 @@ public sealed class ScreenViewModel : ObservableObject, IDisposable, IScreenNavi
         if (e.PropertyName == nameof(StationRunner.State) &&
             station.State == StationState.Ready &&
             _pacing[station] is { Undrawn: true } paced &&
-            station.Last is { } last)
+            station.Last is { } last &&
+            !_reviews.ContainsKey(station))
         {
             foreach (var (screen, widget) in _all)
             {
@@ -390,8 +407,223 @@ public sealed class ScreenViewModel : ObservableObject, IDisposable, IScreenNavi
     {
         foreach (var widget in screen.Widgets.OfType<ImageWidgetViewModel>())
         {
-            if (widget.Station is { } name && _runtime.Find(name) is { State: StationState.Ready, Last: { } last } station)
+            if (widget.Station is { } name && _runtime.Find(name) is { State: StationState.Ready, Last: { } last } station && !_reviews.ContainsKey(station))
                 widget.Inspected(station, last, drawPictures: true);
+        }
+    }
+
+    // ---- reviewing a part from a film strip (F35) -------------------------------
+
+    /// <summary>A part a film strip's tile chose, shown across its station in place of the latest.</summary>
+    private sealed class Review(FilmStripWidgetViewModel strip, HistoryPart part, int shot)
+    {
+        public FilmStripWidgetViewModel Strip { get; } = strip;
+
+        public HistoryPart Part { get; set; } = part;
+
+        public int Shot { get; set; } = shot;
+
+        /// <summary>Seconds left before going back to live; null never.</summary>
+        public int? Left { get; set; }
+
+        /// <summary>Parts judged since it began: what Live will show.</summary>
+        public int Arrived { get; set; }
+    }
+
+    /// <summary>The station being reviewed, or null for none - what tests and the window ask.</summary>
+    internal HistoryPart? Reviewed(string station) =>
+        _runtime.Find(station) is { } runner && _reviews.TryGetValue(runner, out var review) ? review.Part : null;
+
+    /// <summary>A widget whose contents a review replaces: the station's pictures, verdict and values - not its counts, strips or buttons.</summary>
+    private static bool IsReviewed(WidgetViewModel widget) =>
+        widget is ImageWidgetViewModel or VerdictWidgetViewModel or ValueWidgetViewModel;
+
+    private void OnChosen(object? sender, StripTile tile)
+    {
+        if (sender is FilmStripWidgetViewModel strip)
+            ReviewPart(strip, tile.Group.Part, tile.Shot);
+    }
+
+    /// <summary>
+    /// Shows <paramref name="part"/>, at <paramref name="shot"/>, across its
+    /// station's widgets: held, so it stays however many parts come after it,
+    /// and the strip held still if it is set so.
+    /// </summary>
+    internal void ReviewPart(FilmStripWidgetViewModel strip, HistoryPart part, int shot)
+    {
+        if (strip.Station is not { } name || _runtime.Find(name) is not { } station || strip.History is not { } history)
+            return;
+
+        if (_reviews.TryGetValue(station, out var review))
+        {
+            if (!ReferenceEquals(review.Part, part))
+            {
+                history.Release(review.Part);
+                history.Hold(part);
+            }
+
+            review.Part = part;
+            review.Shot = shot;
+        }
+        else
+        {
+            history.Hold(part);
+            review = new Review(strip, part, shot);
+            _reviews[station] = review;
+        }
+
+        if (strip.Options.WhileReviewing == StripReview.HoldsStill)
+            history.IsFrozen = true;
+
+        review.Left = strip.Options.BackToLiveSeconds > 0 ? strip.Options.BackToLiveSeconds : null;
+        Show(station, review);
+        StartClock();
+    }
+
+    /// <summary>The part reviewed, drawn on the station's widgets; its place marked on every strip following it.</summary>
+    private void Show(StationRunner station, Review review)
+    {
+        var part = review.Part;
+        var shot = Math.Clamp(review.Shot, 0, Math.Max(0, part.Shots.Count - 1));
+
+        if (part.Shots.Count == 0)
+            return;
+
+        // The pictures are the shot's; the verdict and values the part's, which come with its last.
+        var picture = part.Shots[shot];
+        var judged = part.Shots[^1];
+
+        foreach (var (screen, widget) in _all)
+        {
+            if (!widget.Follows(station))
+                continue;
+
+            switch (widget)
+            {
+                case ImageWidgetViewModel image:
+                    image.Inspected(station, picture, drawPictures: true);
+                    break;
+
+                case VerdictWidgetViewModel or ValueWidgetViewModel:
+                    widget.Inspected(station, judged, drawPictures: false);
+                    break;
+
+                case FilmStripWidgetViewModel strip:
+                    strip.Select(part, shot);
+                    break;
+            }
+        }
+
+        ShowBanner(station, review);
+    }
+
+    private void ShowBanner(StationRunner station, Review review)
+    {
+        var part = review.Part;
+        var name = part.Item ?? "#" + part.Serial.ToString(System.Globalization.CultureInfo.CurrentCulture);
+        var text = part.Shots.Count > 1 ? $"REVIEW {name}, shot {review.Shot + 1} - not live" : $"REVIEW {name} - not live";
+
+        var chips = part.Shots.Count > 1
+            ? part.Shots.Select((_, index) => new ShotChip(index + 1, index == review.Shot, new RelayCommand(() => ChooseShot(station, index)))).ToArray()
+            : [];
+
+        var live = (review.Strip.Options.WhileReviewing == StripReview.HoldsStill && review.Arrived > 0
+                ? $"Live (+{review.Arrived.ToString(System.Globalization.CultureInfo.CurrentCulture)})"
+                : "Live")
+            + (review.Left is { } left ? $" · {left.ToString(System.Globalization.CultureInfo.CurrentCulture)} s" : string.Empty);
+
+        var command = new RelayCommand(() => GoLive(station));
+
+        foreach (var image in _all.Select(entry => entry.Widget).OfType<ImageWidgetViewModel>().Where(widget => widget.Follows(station)))
+            image.ShowReview(text, chips, live, command);
+    }
+
+    /// <summary>Another shot of the part reviewed; the countdown starts again.</summary>
+    internal void ChooseShot(StationRunner station, int shot)
+    {
+        if (!_reviews.TryGetValue(station, out var review))
+            return;
+
+        review.Shot = shot;
+        review.Left = review.Strip.Options.BackToLiveSeconds > 0 ? review.Strip.Options.BackToLiveSeconds : null;
+        Show(station, review);
+    }
+
+    /// <summary>
+    /// Back to the latest: the part let go, the strip moving again, the
+    /// station's latest shown - drawn now when it is stopped, else with its
+    /// next inspection.
+    /// </summary>
+    internal void GoLive(StationRunner station)
+    {
+        if (!_reviews.Remove(station, out var review))
+            return;
+
+        if (review.Strip.History is { } history)
+        {
+            history.IsFrozen = false;
+            history.Release(review.Part);
+        }
+
+        foreach (var (screen, widget) in _all)
+        {
+            if (!widget.Follows(station))
+                continue;
+
+            if (widget is ImageWidgetViewModel image)
+                image.ShowReview(null);
+
+            if (widget is FilmStripWidgetViewModel strip)
+                strip.Select(null, null);
+        }
+
+        if (station.Last is { } last)
+        {
+            // A stopped station's latest pictures are alive until its next
+            // inspection; a running one's may be half overwritten, so they
+            // come with the next.
+            var stopped = station.State == StationState.Ready;
+
+            foreach (var (screen, widget) in _all)
+            {
+                if (widget.Follows(station) && IsReviewed(widget))
+                    widget.Inspected(station, last, stopped && screen.IsShown);
+            }
+
+            if (!stopped)
+                _drawNext.Add(station);
+        }
+
+        if (_reviews.Count == 0)
+            _reviewClock?.Stop();
+    }
+
+    /// <summary>Counts each review down a second at a time, back to live at nought.</summary>
+    private void StartClock()
+    {
+        if (_reviewClock is null)
+        {
+            _reviewClock = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+            _reviewClock.Tick += (_, _) => Tick();
+        }
+
+        _reviewClock.Start();
+    }
+
+    /// <summary>A second gone: each review's countdown, and those at nought back to live.</summary>
+    internal void Tick()
+    {
+        foreach (var (station, review) in _reviews.ToArray())
+        {
+            if (review.Left is not { } left)
+                continue;
+
+            review.Left = left - 1;
+
+            if (review.Left <= 0)
+                GoLive(station);
+            else
+                ShowBanner(station, review);
         }
     }
 
@@ -578,6 +810,13 @@ public sealed class ScreenViewModel : ObservableObject, IDisposable, IScreenNavi
     public void Dispose()
     {
         _session.PropertyChanged -= OnSessionChanged;
+        _reviewClock?.Stop();
+
+        foreach (var station in _reviews.Keys.ToArray())
+            GoLive(station);
+
+        foreach (var strip in _all.Select(entry => entry.Widget).OfType<FilmStripWidgetViewModel>())
+            strip.Chosen -= OnChosen;
 
         foreach (var (_, widget) in _all)
             widget.Detach();

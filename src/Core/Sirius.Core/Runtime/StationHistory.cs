@@ -54,10 +54,13 @@ public sealed class HistoryPart
     public bool IsOpen => !IsComplete && !IsGivenUp;
 
     /// <summary>
-    /// How it went: its last shot's verdict once complete; none - not
-    /// judged - while open or given up.
+    /// How it went, once complete: its last shot's verdict - or, where the
+    /// recipe judged each shot on its own (no Collect), the first that
+    /// failed. None - not judged - while open or given up.
     /// </summary>
-    public Verdict Verdict => IsComplete ? _shots[^1].Verdict : new Verdict(null, null, 0, 0);
+    public Verdict Verdict =>
+        !IsComplete ? new Verdict(null, null, 0, 0)
+        : _shots.FirstOrDefault(shot => !shot.Received && shot.Verdict.Accepted == false)?.Verdict ?? _shots[^1].Verdict;
 
     /// <summary>Node failures over all its shots.</summary>
     public int NodeErrors => _shots.Sum(shot => shot.NodeErrors);
@@ -105,9 +108,14 @@ public sealed class HistoryPart
         _shots.Add(shot);
         Bytes += bytes;
 
-        if (!shot.Received)
+        // The set's last closes it, judged or not by then: a recipe with no
+        // Collect judges every shot, and its part is still all of them.
+        if (shot.Shot is null || shot.Shot.IsLast)
             IsComplete = true;
     }
+
+    /// <summary>The shot number it has reached.</summary>
+    internal int LastNumber => _shots.Count > 0 ? _shots[^1].Shot?.Number ?? 1 : 0;
 
     internal void GiveUp() => IsGivenUp = true;
 
@@ -229,9 +237,10 @@ public sealed class StationHistory : IDisposable
         var open = _parts.Count > 0 && _parts[0].IsOpen ? _parts[0] : null;
         var item = snapshot.Shot?.Item is { Length: > 0 } named ? named : null;
 
-        // A set's shots belong to one item; another item begun first gives
-        // the open one up, as the station does (decision 95).
-        if (open is not null && (snapshot.Shot is null || !string.Equals(open.Item, item, StringComparison.Ordinal)))
+        // A set's shots belong to one item, in order; another item begun
+        // first - or the same one begun again - gives the open one up, as the
+        // station does (decision 95).
+        if (open is not null && (snapshot.Shot is null || !string.Equals(open.Item, item, StringComparison.Ordinal) || snapshot.Shot.Number <= open.LastNumber))
         {
             open.GiveUp();
             open = null;

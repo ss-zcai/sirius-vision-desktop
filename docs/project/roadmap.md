@@ -92,6 +92,15 @@ pictures and Sirius IV, and controllers.
   is saved on one named for the node feeding it. What is ticked is what
   is saved and shown: an unticked set is left out of the `.sann` from a
   folder run or a station, and off screens (decision 106).
+- **The film strip** (F35, decision 107), in Builder's Widgets panel: a
+  station's recent parts, newest first - a part's shots side by side, its
+  key image in its result's colour, or results only as coloured squares.
+  Click one and the station's pictures, verdict and values show that part
+  under a "REVIEW - not live" banner, with a chip per shot and a Live
+  button, while the counts and the strip go on; back to live after 30 s,
+  or never. The station keeps its last 25 parts within 500 MB in memory,
+  whatever Image Saving says. Still to come: Keep and Open in Sirius IV,
+  and clearing at a batch's start (with F34).
 
 ---
 

@@ -842,4 +842,50 @@ public sealed class ScreenDesignerTests : IDisposable
             Assert.Equal(1920, designer.Width);
         });
     }
+
+    /// <summary>
+    /// A Film Strip from the palette (F35): its own settings, one undoable
+    /// step each; a picture chosen from the station's views; and the
+    /// station's history - the station's, in the project, written at once.
+    /// </summary>
+    [Fact]
+    public void A_film_strip_has_its_settings_and_its_stations_history()
+    {
+        WpfTestHost.OnStaThread(() =>
+        {
+            var (project, recipes) = TwoStations();
+            var designer = new ScreenDesignerViewModel(recipes);
+
+            Assert.Contains(ScreenDesignerViewModel.Tools, tool => tool.Kind == WidgetKind.FilmStrip);
+
+            var strip = designer.Add(WidgetKind.FilmStrip);
+            strip.StationValue = "Bottom";
+
+            var rows = strip.Categories.SelectMany(category => category.Rows).ToDictionary(row => $"{row.Category}/{row.Name}");
+
+            Assert.Equal(string.Empty, rows["Shows/Picture"].Value);
+            Assert.Contains(rows["Shows/Picture"].Options!.Cast<PropertyOption>(), option => Equals(option.Value, "Image Viewer"));
+
+            rows["Film strip/Show"].Value = StripShow.ResultsOnly;
+            Assert.Equal(StripShow.ResultsOnly, strip.Widget.StripOptions.Show);
+            Assert.False(rows["Film strip/Shots"].IsVisible);
+            Assert.Contains("results only", strip.Caption, StringComparison.Ordinal);
+
+            rows["Reviewing/Back to live (s)"].Value = "0";
+            Assert.Equal(0, strip.Widget.StripOptions.BackToLiveSeconds);
+
+            designer.UndoCommand.Execute(null);
+            Assert.Equal(FilmStripOptions.DefaultBackToLive, designer.Widgets.Last().Widget.StripOptions.BackToLiveSeconds);
+
+            strip = designer.Widgets.Last();
+            rows = strip.Categories.SelectMany(category => category.Rows).ToDictionary(row => $"{row.Category}/{row.Name}");
+
+            rows["Station history/Parts kept"].Value = "40";
+            rows["Station history/Clear at batch start"].Value = false;
+
+            Assert.Equal(new HistoryLimits(40, 500, false), project.Stations[1].History);
+            Assert.True(project.Stations[0].History.IsDefault);
+            Assert.Equal(new HistoryLimits(40, 500, false), Project.Load(project.FilePath).Project.Stations[1].History);
+        });
+    }
 }

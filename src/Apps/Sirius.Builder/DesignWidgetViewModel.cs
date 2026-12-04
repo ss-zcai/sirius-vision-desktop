@@ -67,6 +67,7 @@ public sealed class DesignWidgetViewModel : ObservableObject
         WidgetKind.Logo => "Logo",
         WidgetKind.Value => "Value",
         WidgetKind.Controller => "Controller · connected · last event",
+        WidgetKind.FilmStrip => "Film Strip · recent parts",
         _ => "Text",
     };
 
@@ -79,6 +80,7 @@ public sealed class DesignWidgetViewModel : ObservableObject
         WidgetKind.Logo => Widget.File ?? "no picture chosen",
         WidgetKind.Counter when !string.IsNullOrWhiteSpace(Widget.Controller) => $"{Widget.Controller}: parts",
         WidgetKind.Controller => Widget.Controller ?? "no controller chosen",
+        WidgetKind.FilmStrip => $"{Widget.Station ?? "?"}{(string.IsNullOrWhiteSpace(Widget.Name) ? string.Empty : " › " + Widget.Name)}  ·  {StripSummary}",
         WidgetKind.Setting when Widget.Style == SettingStyle.Range => $"{Widget.Station ?? "?"} › {Widget.Name ?? "?"} – {Widget.HighName ?? "?"}",
         _ when ScreenLayout.NeedsName(Kind) => $"{Widget.Station ?? "?"} › {Widget.Name ?? "?"}",
         _ => Widget.Station ?? "?",
@@ -95,6 +97,11 @@ public sealed class DesignWidgetViewModel : ObservableObject
             WidgetAction.LogInOut => "Log In / Out",
             _ => "Trigger",
         };
+
+    /// <summary>"pictures, side by side", "results only" - how a film strip shows its parts.</summary>
+    private string StripSummary => Widget.StripOptions.Show == StripShow.ResultsOnly
+        ? "results only"
+        : Widget.StripOptions.Shots == StripShots.KeyImageOnly ? "key images" : "pictures";
 
     /// <summary>A button opening or closing a screen, which acts on no station.</summary>
     public bool IsNavigation => Kind == WidgetKind.Button && Widget.Action is WidgetAction.OpenScreen or WidgetAction.Close or WidgetAction.LogInOut;
@@ -167,6 +174,9 @@ public sealed class DesignWidgetViewModel : ObservableObject
     public bool HasLabelPlacement => Kind is WidgetKind.Value or WidgetKind.Setting;
 
     public bool HasFile => Kind == WidgetKind.Logo;
+
+    /// <summary>A film strip: its own settings, a picture to show if not the first view, and its station's history.</summary>
+    public bool IsFilmStrip => Kind == WidgetKind.FilmStrip;
 
     public bool HasFontSize => Kind is not (WidgetKind.Image or WidgetKind.Logo);
 
@@ -653,8 +663,10 @@ public sealed class DesignWidgetViewModel : ObservableObject
     /// <summary>Reads the station's recipe again for what the widget can show.</summary>
     internal void RefreshChoices()
     {
-        _choicesFrom = HasName ? _owner.Recipes.Recipe(Widget.Station) : null;
-        _choices = _choicesFrom is null ? [] : ScreenBinding.Choices(_choicesFrom, Kind).Where(choice => choice.IsPublished).ToArray();
+        _choicesFrom = HasName || IsFilmStrip ? _owner.Recipes.Recipe(Widget.Station) : null;
+        _choices = _choicesFrom is null
+            ? []
+            : ScreenBinding.Choices(_choicesFrom, IsFilmStrip ? WidgetKind.Image : Kind).Where(choice => choice.IsPublished).ToArray();
 
         OnPropertyChanged(nameof(StationOptions));
         OnPropertyChanged(nameof(StationValue));
@@ -937,6 +949,12 @@ public sealed class DesignWidgetViewModel : ObservableObject
                 visible: () => SettingNote is not null);
         }
 
+        if (IsFilmStrip)
+        {
+            foreach (var row in StripRows())
+                yield return row;
+        }
+
         // Built once with the rest, shown while it can apply: a button that
         // becomes Log In / Out, or a setting made read-only, loses it.
         if (Kind is WidgetKind.Button or WidgetKind.Setting)
@@ -961,6 +979,153 @@ public sealed class DesignWidgetViewModel : ObservableObject
         yield return new PropertyRow("Layout", "Y", PropertyEditor.Text, () => Number(Y), value => { if (Parse(value) is { } y) EditY = y; }, "From the screen's top edge.");
         yield return new PropertyRow("Layout", "Width", PropertyEditor.Text, () => Number(Width), value => { if (Parse(value) is { } width) EditWidth = width; });
         yield return new PropertyRow("Layout", "Height", PropertyEditor.Text, () => Number(Height), value => { if (Parse(value) is { } height) EditHeight = height; });
+    }
+
+    // ---- a film strip (F35) --------------------------------------------------
+
+    /// <summary>A film strip's options, changed as one undoable step.</summary>
+    private void SetStrip(Action<FilmStripOptions> change)
+    {
+        _owner.Edit(() => change(Widget.StripOptions));
+        Raise();
+    }
+
+    /// <summary>The picture a strip shows: a published name, or blank for the first view.</summary>
+    public string StripPicture
+    {
+        get => Widget.Name ?? string.Empty;
+        set
+        {
+            var name = string.IsNullOrWhiteSpace(value) ? null : value;
+            Set(() => Widget.Name = name, Widget.Name, name);
+        }
+    }
+
+    /// <summary>The station whose history the strip shows, or null.</summary>
+    private Station? StripStation => _owner.Recipes.Station(Widget.Station);
+
+    /// <summary>
+    /// Changes the station's history limits - the station's, so every strip
+    /// following it shares them - in the project, written at once.
+    /// </summary>
+    private void SetHistory(Func<HistoryLimits, HistoryLimits> change)
+    {
+        if (StripStation is not { } station)
+            return;
+
+        try
+        {
+            if (_owner.Recipes.Project.SetHistory(station, change(station.History)))
+            {
+                _owner.StatusText = $"{station.Name} keeps its last {station.History.Parts} parts, within {station.History.MemoryMegabytes} MB.";
+                _owner.Changed();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _owner.StatusText = $"Could not save the project: {ex.Message}";
+        }
+
+        Raise();
+    }
+
+    private IEnumerable<PropertyRow> StripRows()
+    {
+        yield return new PropertyRow(
+            "Shows", "Picture", PropertyEditor.Choice,
+            () => StripPicture,
+            value => StripPicture = value as string ?? string.Empty,
+            "The picture of each shot the strip shows small: a view or an image the station publishes. The first view, unless chosen.",
+            options: () => new[] { new PropertyOption("The first view", string.Empty) }
+                .Concat(_choices.Select(choice => new PropertyOption($"{choice.Display}   ({choice.Source})", choice.Name)))
+                .ToArray());
+
+        yield return new PropertyRow(
+            "Film strip", "Show", PropertyEditor.Choice,
+            () => Widget.StripOptions.Show,
+            value => { if (value is StripShow show) SetStrip(options => options.Show = show); },
+            "Pictures, each part's key image in its result's colour; or results only, a square a part in its colour. " +
+            "A strip made too small for a picture shows results only by itself.",
+            options: () => new[]
+            {
+                new PropertyOption("Pictures", StripShow.Pictures),
+                new PropertyOption("Results only", StripShow.ResultsOnly),
+            });
+
+        yield return new PropertyRow(
+            "Film strip", "Shots", PropertyEditor.Choice,
+            () => Widget.StripOptions.Shots,
+            value => { if (value is StripShots shots) SetStrip(options => options.Shots = shots); },
+            "A part of several pictures: every shot side by side, a divider between parts; or its key image alone, " +
+            "for many shots a part or a narrow strip.",
+            options: () => new[]
+            {
+                new PropertyOption("Side by side", StripShots.SideBySide),
+                new PropertyOption("Key image only", StripShots.KeyImageOnly),
+            },
+            visible: () => Widget.StripOptions.Show == StripShow.Pictures);
+
+        yield return new PropertyRow(
+            "Film strip", "Key image", PropertyEditor.Choice,
+            () => Widget.StripOptions.KeyImage,
+            value => { if (value is StripKeyImage key) SetStrip(options => options.KeyImage = key); },
+            "The shot marked with the part's result: the last, which carries the verdict; or the first that went " +
+            "wrong on its own - a node failing on it - else the last.",
+            options: () => new[]
+            {
+                new PropertyOption("Last shot", StripKeyImage.LastShot),
+                new PropertyOption("First failed shot", StripKeyImage.FirstFailed),
+            },
+            visible: () => Widget.StripOptions.Show == StripShow.Pictures);
+
+        yield return new PropertyRow(
+            "Film strip", "Failed only", PropertyEditor.Check,
+            () => Widget.StripOptions.FailedOnly,
+            value => { if (value is bool failed) SetStrip(options => options.FailedOnly = failed); },
+            "Show only the parts that did not pass.");
+
+        yield return new PropertyRow(
+            "Reviewing", "While reviewing", PropertyEditor.Choice,
+            () => Widget.StripOptions.WhileReviewing,
+            value => { if (value is StripReview review) SetStrip(options => options.WhileReviewing = review); },
+            "Moves on: new parts come in as ever, and the part reviewed is held past the end rather than lost. " +
+            "Holds still: the strip stays as it was, new parts counted on the Live button.",
+            options: () => new[]
+            {
+                new PropertyOption("Moves on", StripReview.MovesOn),
+                new PropertyOption("Holds still", StripReview.HoldsStill),
+            });
+
+        yield return new PropertyRow(
+            "Reviewing", "Back to live (s)", PropertyEditor.Text,
+            () => Widget.StripOptions.BackToLiveSeconds.ToString(System.Globalization.CultureInfo.CurrentCulture),
+            value =>
+            {
+                if (Parse(value) is { } seconds)
+                    SetStrip(options => options.BackToLiveSeconds = (int)Math.Clamp(Math.Round(seconds), 0, FilmStripOptions.MostBackToLive));
+            },
+            "Seconds without a touch before the screen goes back to live. 0 stays on the part chosen until Live is pressed.");
+
+        yield return new PropertyRow(
+            "Station history", "Parts kept", PropertyEditor.Text,
+            () => StripStation?.History.Parts.ToString(System.Globalization.CultureInfo.CurrentCulture) ?? string.Empty,
+            value => { if (Parse(value) is { } parts) SetHistory(history => history with { Parts = (int)Math.Round(parts) }); },
+            $"Parts, not pictures, {HistoryLimits.FewestParts} to {HistoryLimits.MostParts}. The station's: every strip following it shows the same. Kept in the project.",
+            visible: () => StripStation is not null);
+
+        yield return new PropertyRow(
+            "Station history", "Memory (MB)", PropertyEditor.Text,
+            () => StripStation?.History.MemoryMegabytes.ToString(System.Globalization.CultureInfo.CurrentCulture) ?? string.Empty,
+            value => { if (Parse(value) is { } megabytes) SetHistory(history => history with { MemoryMegabytes = (int)Math.Round(megabytes) }); },
+            "The most its pictures may take; whichever limit comes first lets the oldest go. A 5 MP mono picture takes 5 MB.",
+            visible: () => StripStation is not null);
+
+        yield return new PropertyRow(
+            "Station history", "Clear at batch start", PropertyEditor.Check,
+            () => StripStation?.History.ClearAtBatchStart ?? true,
+            value => { if (value is bool clear) SetHistory(history => history with { ClearAtBatchStart = clear }); },
+            "Begin each batch with an empty strip, or keep the parts before it. Batches are still to come (F34).",
+            visible: () => StripStation is not null);
     }
 
     internal static string ActionLabel(WidgetAction action) => action switch

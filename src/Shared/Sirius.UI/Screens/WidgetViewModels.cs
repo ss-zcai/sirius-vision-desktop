@@ -108,11 +108,64 @@ public sealed class LogoWidgetViewModel : WidgetViewModel
     public string? Missing { get; }
 }
 
+/// <summary>One of a reviewed part's shots, on the review banner: "1 2 3 4".</summary>
+public sealed record ShotChip(int Number, bool IsCurrent, System.Windows.Input.ICommand Command)
+{
+    public string Text => Number.ToString(CultureInfo.CurrentCulture);
+}
+
 /// <summary>A station's picture, with what is drawn on it.</summary>
 public sealed class ImageWidgetViewModel(Widget widget) : WidgetViewModel(widget)
 {
     private BitmapSource? _picture;
     private ShapeSet? _shapes;
+    private string? _reviewText;
+    private IReadOnlyList<ShotChip> _chips = [];
+    private string _liveText = "Live";
+    private System.Windows.Input.ICommand? _liveCommand;
+
+    /// <summary>"REVIEW Part 1234 - not live", while a film strip's part is shown in place of the latest (F35); else null.</summary>
+    public string? ReviewText
+    {
+        get => _reviewText;
+        private set
+        {
+            if (SetProperty(ref _reviewText, value))
+                OnPropertyChanged(nameof(IsReviewing));
+        }
+    }
+
+    public bool IsReviewing => _reviewText is not null;
+
+    /// <summary>A chip per shot of the part reviewed; none for a part of one.</summary>
+    public IReadOnlyList<ShotChip> Chips
+    {
+        get => _chips;
+        private set => SetProperty(ref _chips, value);
+    }
+
+    /// <summary>"Live", "Live (+23)" with new parts counted, or "Live · 12 s" counting down.</summary>
+    public string LiveText
+    {
+        get => _liveText;
+        private set => SetProperty(ref _liveText, value);
+    }
+
+    /// <summary>Back to the latest.</summary>
+    public System.Windows.Input.ICommand? LiveCommand
+    {
+        get => _liveCommand;
+        private set => SetProperty(ref _liveCommand, value);
+    }
+
+    /// <summary>The review banner: shown, changed, or - null text - taken away.</summary>
+    internal void ShowReview(string? text, IReadOnlyList<ShotChip>? chips = null, string? live = null, System.Windows.Input.ICommand? command = null)
+    {
+        ReviewText = text;
+        Chips = text is null ? [] : chips ?? [];
+        LiveText = live ?? "Live";
+        LiveCommand = command;
+    }
 
     /// <summary>Behind the image: the colour the screen gives it, or the viewer's own.</summary>
     public System.Windows.Media.Brush Background { get; } = ScreenColours.Brush(widget.Background);
