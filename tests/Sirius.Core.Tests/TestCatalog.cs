@@ -20,6 +20,7 @@ public static class TestCatalog
 
         // As VisionNodeLibrary.Register does: a running station saves its pictures through it.
         Sirius.Core.Runtime.InspectionRecorders.Factory = Sirius.Vision.Runtime.ImageRecorder.For;
+        Sirius.Vision.Runtime.HistoryImages.Register();
         return true;
     }, LazyThreadSafetyMode.ExecutionAndPublication);
 

@@ -262,6 +262,7 @@ public sealed class StationRunner : ObservableObject, IDisposable
                 RecipeName = Path.GetFileName(path),
                 ShotsPerPart = station.ShotsPerPart,
                 Results = station.Results,
+                HistoryLimits = station.History,
             };
 
             // Its counts carry on from the last run (F4).
@@ -298,6 +299,25 @@ public sealed class StationRunner : ObservableObject, IDisposable
 
     /// <summary>How many pictures make a part here (F26): the station's setting.</summary>
     public int ShotsPerPart { get; set; } = 1;
+
+    /// <summary>How many recent parts it keeps, once a film strip asks it to (F35).</summary>
+    public HistoryLimits HistoryLimits { get; set; } = HistoryLimits.Default;
+
+    private StationHistory? _history;
+
+    /// <summary>Its recent parts, kept since a film strip asked (<see cref="KeepHistory"/>); null until then.</summary>
+    public StationHistory? History => _history;
+
+    /// <summary>
+    /// Starts keeping its recent parts, with copies of their pictures, for a
+    /// screen's film strip (F35) - only then, so a station no strip follows
+    /// spends nothing on it. Every strip asking gets the same history.
+    /// </summary>
+    public StationHistory KeepHistory()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return _history ??= new StationHistory(HistoryLimits);
+    }
 
     /// <summary>The item whose set the recorder is holding shots of, or null.</summary>
     private string? _heldItem;
@@ -762,6 +782,7 @@ public sealed class StationRunner : ObservableObject, IDisposable
         Last = snapshot;
 
         Keep(scheduler, snapshot);
+        Remember(snapshot);
 
         if (Inspected is { } inspected)
             await inspected(snapshot).ConfigureAwait(true);
@@ -819,6 +840,25 @@ public sealed class StationRunner : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>
+    /// Adds the inspection to the history a film strip asked for, copying
+    /// its pictures while they are alive. Like saving, it cannot stop the line.
+    /// </summary>
+    private void Remember(InspectionSnapshot snapshot)
+    {
+        if (_history is not { } history)
+            return;
+
+        try
+        {
+            history.Add(snapshot, ShotsPerPart);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LastError = $"The film strip could not keep this part: {ex.Message}";
+        }
+    }
+
     private object? Acquired(GraphScheduler scheduler) => InspectionCapture.Acquired(Recipe, scheduler);
 
     private List<ViewerRecord> Viewers(GraphScheduler scheduler) => InspectionCapture.Viewers(Recipe, scheduler);
@@ -860,6 +900,8 @@ public sealed class StationRunner : ObservableObject, IDisposable
 
         // What a second's throttle held back.
         SaveCounts();
+
+        _history?.Dispose();
 
         // Last: it writes out what it was given, which no longer needs the station.
         Recorder?.Dispose();

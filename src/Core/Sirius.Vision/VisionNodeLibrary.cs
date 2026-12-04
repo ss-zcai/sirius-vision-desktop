@@ -22,5 +22,8 @@ public static class VisionNodeLibrary
 
         // A running station saves its pictures through OpenCV, which the core does not reference.
         Sirius.Core.Runtime.InspectionRecorders.Factory = Runtime.ImageRecorder.For;
+
+        // A film strip keeps copies of a station's recent pictures (F35).
+        Runtime.HistoryImages.Register();
     }
 }

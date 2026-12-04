@@ -23,6 +23,7 @@ public sealed class Station : ObservableObject
     private string? _camera;
     private int _shotsPerPart = 1;
     private ResultList _results = ResultList.Default;
+    private HistoryLimits _history = HistoryLimits.Default;
 
     public Station(string name, string recipe)
     {
@@ -87,6 +88,17 @@ public sealed class Station : ObservableObject
     {
         get => _results;
         internal set => SetProperty(ref _results, value ?? ResultList.Default);
+    }
+
+    /// <summary>
+    /// How many recent parts it keeps for a screen's film strip (F35): 25
+    /// within 500 MB unless chosen in Builder. Kept only while a strip on a
+    /// screen follows the station.
+    /// </summary>
+    public HistoryLimits History
+    {
+        get => _history;
+        internal set => SetProperty(ref _history, (value ?? HistoryLimits.Default).Tidied());
     }
 
     /// <summary>
@@ -320,6 +332,14 @@ public sealed class Project
             if (record.Shots is { } shots)
                 station.ShotsPerPart = shots;
 
+            if (record.History is { } history)
+            {
+                station.History = new HistoryLimits(
+                    history.Parts ?? HistoryLimits.Default.Parts,
+                    history.MemoryMb ?? HistoryLimits.Default.MemoryMegabytes,
+                    history.ClearAtBatchStart ?? HistoryLimits.Default.ClearAtBatchStart);
+            }
+
             if (record.Results is { } results)
             {
                 var list = new ResultList(
@@ -453,6 +473,12 @@ public sealed class Project
                     Recipe = station.Recipe,
                     Camera = station.Camera,
                     Shots = station.ShotsPerPart > 1 ? station.ShotsPerPart : null,
+                    History = station.History.IsDefault ? null : new HistoryRecord
+                    {
+                        Parts = station.History.Parts == HistoryLimits.Default.Parts ? null : station.History.Parts,
+                        MemoryMb = station.History.MemoryMegabytes == HistoryLimits.Default.MemoryMegabytes ? null : station.History.MemoryMegabytes,
+                        ClearAtBatchStart = station.History.ClearAtBatchStart ? null : false,
+                    },
                     Results = station.Results.IsDefault ? null : new ResultsRecord
                     {
                         List = station.Results
@@ -919,6 +945,24 @@ public sealed class Project
         return true;
     }
 
+    /// <summary>How many recent parts a station keeps for a film strip (F35). Written at once.</summary>
+    /// <returns>Whether it changed.</returns>
+    public bool SetHistory(Station station, HistoryLimits history)
+    {
+        ArgumentNullException.ThrowIfNull(station);
+        ArgumentNullException.ThrowIfNull(history);
+
+        history = history.Tidied();
+
+        if (station.History == history)
+            return false;
+
+        station.History = history;
+        Save();
+        Changed?.Invoke(this, EventArgs.Empty);
+        return true;
+    }
+
     /// <summary>How many pictures make a part at a station (F26), 1 to <see cref="Station.MostShots"/>.</summary>
     /// <returns>Whether it changed.</returns>
     public bool SetShotsPerPart(Station station, int shots)
@@ -1276,6 +1320,10 @@ public sealed class Project
         [JsonPropertyName("shots")]
         public int? Shots { get; set; }
 
+        /// <summary>Recent parts kept for a film strip (F35); absent for 25 within 500 MB.</summary>
+        [JsonPropertyName("history")]
+        public HistoryRecord? History { get; set; }
+
         /// <summary>Published setting name to its limits on the line.</summary>
         [JsonPropertyName("limits")]
         public Dictionary<string, LimitRecord?>? Limits { get; set; }
@@ -1287,6 +1335,18 @@ public sealed class Project
         /// <summary>The results it gives (F33); absent for PASS and FAIL.</summary>
         [JsonPropertyName("results")]
         public ResultsRecord? Results { get; set; }
+    }
+
+    private sealed class HistoryRecord
+    {
+        [JsonPropertyName("parts")]
+        public int? Parts { get; set; }
+
+        [JsonPropertyName("memoryMb")]
+        public int? MemoryMb { get; set; }
+
+        [JsonPropertyName("clearAtBatchStart")]
+        public bool? ClearAtBatchStart { get; set; }
     }
 
     private sealed class ResultsRecord
