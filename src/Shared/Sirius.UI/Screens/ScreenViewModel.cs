@@ -489,7 +489,9 @@ public sealed class ScreenViewModel : ObservableObject, IDisposable, IScreenNavi
         if (part.Shots.Count == 0)
             return;
 
-        // The pictures are the shot's; the verdict and values the part's, which come with its last.
+        // The pictures are the shot's; the verdict and values the part's,
+        // which come with its last - and so does a picture made from the
+        // whole set, shown whichever shot is chosen.
         var picture = part.Shots[shot];
         var judged = part.Shots[^1];
 
@@ -501,7 +503,7 @@ public sealed class ScreenViewModel : ObservableObject, IDisposable, IScreenNavi
             switch (widget)
             {
                 case ImageWidgetViewModel image:
-                    image.Inspected(station, picture, drawPictures: true);
+                    image.Inspected(station, OfShot(image, part) ? picture : judged, drawPictures: true);
                     break;
 
                 case VerdictWidgetViewModel or ValueWidgetViewModel:
@@ -517,11 +519,20 @@ public sealed class ScreenViewModel : ObservableObject, IDisposable, IScreenNavi
         ShowBanner(station, review);
     }
 
+    /// <summary>
+    /// Whether <paramref name="image"/> shows the shot chosen. Not when
+    /// its picture is the part's: made from the whole set, so only the last
+    /// shot has it - the shots do not change it, whichever is chosen.
+    /// </summary>
+    private static bool OfShot(ImageWidgetViewModel image, HistoryPart part) =>
+        part.Shots.Count < 2 || !image.Has(part.Shots[^1]) || part.Shots.Take(part.Shots.Count - 1).Any(image.Has);
+
     private void ShowBanner(StationRunner station, Review review)
     {
         var part = review.Part;
         var name = part.Item ?? "#" + part.Serial.ToString(System.Globalization.CultureInfo.CurrentCulture);
-        var text = part.Shots.Count > 1 ? $"REVIEW {name}, shot {review.Shot + 1} - not live" : $"REVIEW {name} - not live";
+        var ofPart = $"REVIEW {name} - not live";
+        var text = part.Shots.Count > 1 ? $"REVIEW {name}, shot {review.Shot + 1} - not live" : ofPart;
 
         var chips = part.Shots.Count > 1
             ? part.Shots.Select((_, index) => new ShotChip(index + 1, index == review.Shot, new RelayCommand(() => ChooseShot(station, index)))).ToArray()
@@ -534,8 +545,14 @@ public sealed class ScreenViewModel : ObservableObject, IDisposable, IScreenNavi
 
         var command = new RelayCommand(() => GoLive(station));
 
+        // A picture of the part, not of a shot, says so and has no chips: they would not change it.
         foreach (var image in _all.Select(entry => entry.Widget).OfType<ImageWidgetViewModel>().Where(widget => widget.Follows(station)))
-            image.ShowReview(text, chips, live, command);
+        {
+            if (OfShot(image, part))
+                image.ShowReview(text, chips, live, command);
+            else
+                image.ShowReview(ofPart, [], live, command);
+        }
     }
 
     /// <summary>Another shot of the part reviewed; the countdown starts again.</summary>

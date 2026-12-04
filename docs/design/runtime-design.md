@@ -1237,6 +1237,13 @@ part's verdict and values stay on screen, since a shot before the last
 has none of its own (decision 95). The arrow keys step through shots,
 then parts.
 
+A viewer of a **picture of the whole part** - one made from the set,
+Collect Images' blend, which only the last shot has - keeps showing the
+part's picture whichever shot is chosen: its banner says "REVIEW 45 -
+not live", without a shot or chips, since they would not change it.
+Live, it keeps the last part's picture while the next part's shots come
+in, rather than going blank until the set is complete (4 December).
+
 ### 17.3 What is kept
 
 **Agreed: the last 25 parts by default, within a memory limit.**

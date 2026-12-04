@@ -187,6 +187,12 @@ public sealed class ImageWidgetViewModel(Widget widget) : WidgetViewModel(widget
         if (!drawPictures || Widget.Name is not { } name)
             return;
 
+        // A shot before its part's last without this picture - one made
+        // from the whole set, as Collect Images makes it: the last part's
+        // stays until the set is complete.
+        if (snapshot.Received && !Has(snapshot))
+            return;
+
         switch (snapshot[name])
         {
             case ViewFrame view:
@@ -205,6 +211,10 @@ public sealed class ImageWidgetViewModel(Widget widget) : WidgetViewModel(widget
                 break;
         }
     }
+
+    /// <summary>Whether <paramref name="snapshot"/> has this viewer's picture.</summary>
+    internal bool Has(InspectionSnapshot snapshot) =>
+        Widget.Name is { } name && snapshot[name] is ViewFrame or ImageData;
 
     /// <summary>
     /// Every set drawn as one, in socket order, leaving out a set measured

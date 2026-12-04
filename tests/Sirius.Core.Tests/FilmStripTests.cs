@@ -44,7 +44,7 @@ public sealed class FilmStripTests : IDisposable
     }
 
     /// <summary>A dark picture that passes and a bright one that fails, in turn; brightness published, and a viewer.</summary>
-    private VisionGraph Recipe()
+    private VisionGraph Recipe(bool combined = false)
     {
         var folder = Path.Combine(_folder, "images");
         Directory.CreateDirectory(folder);
@@ -72,13 +72,22 @@ public sealed class FilmStripTests : IDisposable
         Publishing.Publish(graph, stats, PublishedKind.Result, "Mean", "Brightness");
         Publishing.Publish(graph, viewer, PublishedKind.View, string.Empty, "Main View");
 
+        if (combined)
+        {
+            // One picture of the whole set, made at its last shot.
+            var collect = new CollectImagesNode();
+            graph.Add(collect);
+            graph.TryConnect(source.ImageOut, collect.ImageIn);
+            Publishing.Publish(graph, collect, PublishedKind.Result, "Average", "Combined");
+        }
+
         return graph;
     }
 
     /// <summary>The standard screen with a strip under it, and the screen running.</summary>
-    private (Project Project, ProjectRuntime Runtime, ScreenViewModel View, FilmStripWidgetViewModel Strip) Running(Action<FilmStripOptions>? options = null, double height = 100, WidgetOrientation orientation = WidgetOrientation.Automatic)
+    private (Project Project, ProjectRuntime Runtime, ScreenViewModel View, FilmStripWidgetViewModel Strip) Running(Action<FilmStripOptions>? options = null, double height = 100, WidgetOrientation orientation = WidgetOrientation.Automatic, bool combined = false)
     {
-        var project = Project.Create(_folder, "Line", Recipe(), "Top");
+        var project = Project.Create(_folder, "Line", Recipe(combined), "Top");
         var runtime = new ProjectRuntime(project);
         var screen = ScreenLayout.Standard(project.Name, runtime.Stations);
         var widget = ScreenLayout.NewWidget(WidgetKind.FilmStrip, 0, 0, "Top");
@@ -86,6 +95,13 @@ public sealed class FilmStripTests : IDisposable
         widget.Orientation = orientation;
         options?.Invoke(widget.StripOptions);
         screen.Widgets.Add(widget);
+
+        if (combined)
+        {
+            var picture = ScreenLayout.NewWidget(WidgetKind.Image, 700, 0, "Top");
+            picture.Name = "Combined";
+            screen.Widgets.Add(picture);
+        }
 
         var view = new ScreenViewModel(screen, runtime, project.Folder);
         return (project, runtime, view, view.Widgets.OfType<FilmStripWidgetViewModel>().Single());
@@ -407,6 +423,61 @@ public sealed class FilmStripTests : IDisposable
                 Assert.NotSame(first, image.Picture);
                 Assert.Equal("FAIL", verdict.Text);
                 Assert.True(strip.Groups[0].Tiles[1].IsSelected);
+            }
+        });
+
+    /// <summary>
+    /// A picture made from the whole set - Collect Images' - comes with the
+    /// part's last shot. Live, its viewer keeps the last part's while the
+    /// next part's shots come in; reviewed, it shows the part's whichever
+    /// shot is chosen, and says so, while a shot's viewer follows the chips.
+    /// </summary>
+    [Fact]
+    public void A_picture_of_the_whole_set_stays_the_parts_whichever_shot_is_chosen() =>
+        WpfTestHost.OnStaThread(() =>
+        {
+            var (_, runtime, view, strip) = Running(combined: true);
+
+            using (runtime)
+            using (view)
+            {
+                var station = runtime.Stations[0];
+                station.ShotsPerPart = 2;
+                var images = view.Widgets.OfType<ImageWidgetViewModel>().ToArray();
+                var shotView = images.Single(image => image.Widget.Name == "Main View");
+                var combined = images.Single(image => image.Widget.Name == "Combined");
+
+                PartValues Part(string item, int shot) => new([new("Part ID", item), new(PartValues.ShotName, shot)]);
+                void Shoot(string item, int shot)
+                {
+                    WpfTestHost.Wait(station.TriggerAsync(Part(item, shot)));
+                    WpfTestHost.Settle(Dispatcher.CurrentDispatcher);
+                }
+
+                Shoot("A", 1);
+                Assert.Null(combined.Picture);
+                Shoot("A", 2);
+                var partA = combined.Picture;
+                Assert.NotNull(partA);
+
+                Shoot("B", 1);
+                Assert.Same(partA, combined.Picture);
+
+                var a = strip.Groups.Single(group => group.Label == "A");
+                strip.ChooseCommand.Execute(a.Tiles[0]);
+
+                Assert.Equal("REVIEW A, shot 1 - not live", shotView.ReviewText);
+                Assert.Equal(2, shotView.Chips.Count);
+                Assert.Equal("REVIEW A - not live", combined.ReviewText);
+                Assert.Empty(combined.Chips);
+                Assert.NotNull(combined.Picture);
+                var reviewed = combined.Picture;
+
+                shotView.Chips[1].Command.Execute(null);
+
+                Assert.Equal("REVIEW A, shot 2 - not live", shotView.ReviewText);
+                Assert.Equal("REVIEW A - not live", combined.ReviewText);
+                Assert.NotNull(combined.Picture);
             }
         });
 
