@@ -1206,7 +1206,7 @@ widget of the station shows that part instead of the latest one:
 
 **The Counter widgets stay live**, as does everything belonging to other
 stations. A banner over the station's Image widgets names the part -
-"260511155932987 · shot 2" - with a **Live** button and its return
+"260511155932987" - with a **Live** button and its return
 arrow. It is plain, not amber, and does not say REVIEW: amber and
 REVIEW are a station's own result, and a part looked back at is not
 one (4 December). The screen goes
@@ -1233,7 +1233,7 @@ Builder**, as is going back to live:
   Live, or going back by itself, jumps to the latest.
 
 **For a part of several shots**, the banner has a chip per shot - "1 2 3
-4" - and opens on the shot clicked, the key image's by default (the last, which carries the part's verdict and what
+4", the one shown filled, so the banner names no shot itself - and opens on the shot clicked, the key image's by default (the last, which carries the part's verdict and what
 the recipe judged from all of them: a blend, combined defects). Each
 earlier chip shows that shot's pictures and what was drawn on them; the
 part's verdict and values stay on screen, since a shot before the last

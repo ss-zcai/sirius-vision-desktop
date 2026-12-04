@@ -531,7 +531,6 @@ public sealed class ScreenViewModel : ObservableObject, IDisposable, IScreenNavi
     {
         var part = review.Part;
         var name = part.Item ?? "#" + part.Serial.ToString(System.Globalization.CultureInfo.CurrentCulture);
-        var text = part.Shots.Count > 1 ? $"{name} · shot {review.Shot + 1}" : name;
 
         var chips = part.Shots.Count > 1
             ? part.Shots.Select((_, index) => new ShotChip(index + 1, index == review.Shot, new RelayCommand(() => ChooseShot(station, index)))).ToArray()
@@ -544,14 +543,10 @@ public sealed class ScreenViewModel : ObservableObject, IDisposable, IScreenNavi
 
         var command = new RelayCommand(() => GoLive(station));
 
-        // A picture of the part, not of a shot, says so and has no chips: they would not change it.
+        // The part by name; the chips say which shot. A picture of the
+        // part, not of a shot, has none: they would not change it.
         foreach (var image in _all.Select(entry => entry.Widget).OfType<ImageWidgetViewModel>().Where(widget => widget.Follows(station)))
-        {
-            if (OfShot(image, part))
-                image.ShowReview(text, chips, live, command);
-            else
-                image.ShowReview(name, [], live, command);
-        }
+            image.ShowReview(name, OfShot(image, part) ? chips : [], live, command);
     }
 
     /// <summary>Another shot of the part reviewed; the countdown starts again.</summary>

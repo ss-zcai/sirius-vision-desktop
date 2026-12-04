@@ -425,14 +425,15 @@ public sealed class FilmStripTests : IDisposable
 
                 strip.ChooseCommand.Execute(part.Tiles[0]);
 
-                Assert.Equal("A · shot 1", image.ReviewText);
+                Assert.Equal("A", image.ReviewText);
                 Assert.Equal([true, false], image.Chips.Select(chip => chip.IsCurrent));
                 Assert.Equal("FAIL", verdict.Text);
                 var first = image.Picture;
 
                 image.Chips[1].Command.Execute(null);
 
-                Assert.Equal("A · shot 2", image.ReviewText);
+                Assert.Equal("A", image.ReviewText);
+                Assert.Equal([false, true], image.Chips.Select(chip => chip.IsCurrent));
                 Assert.NotSame(first, image.Picture);
                 Assert.Equal("FAIL", verdict.Text);
                 Assert.True(strip.Groups[0].Tiles[1].IsSelected);
@@ -482,7 +483,7 @@ public sealed class FilmStripTests : IDisposable
                 var a = strip.Groups.Single(group => group.Label == "A");
                 strip.ChooseCommand.Execute(a.Tiles[0]);
 
-                Assert.Equal("A · shot 1", shotView.ReviewText);
+                Assert.Equal("A", shotView.ReviewText);
                 Assert.Equal(2, shotView.Chips.Count);
                 Assert.Equal("A", combined.ReviewText);
                 Assert.Empty(combined.Chips);
@@ -491,7 +492,8 @@ public sealed class FilmStripTests : IDisposable
 
                 shotView.Chips[1].Command.Execute(null);
 
-                Assert.Equal("A · shot 2", shotView.ReviewText);
+                Assert.Equal("A", shotView.ReviewText);
+                Assert.Equal([false, true], shotView.Chips.Select(chip => chip.IsCurrent));
                 Assert.Equal("A", combined.ReviewText);
                 Assert.NotNull(combined.Picture);
             }
