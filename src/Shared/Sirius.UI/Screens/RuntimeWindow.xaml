@@ -18,14 +18,20 @@
         not find, and the way out.
     -->
     <Window.Resources>
-        <!-- A film strip (F35): a click target with no look of its own. -->
+        <!--
+            A film strip (F35): a click target with no look of its own. The
+            transparent background makes all of it clickable, not only what
+            is drawn in it - a shot chip's ring, not just its number.
+        -->
         <Style x:Key="StripButton" TargetType="Button">
             <Setter Property="Focusable" Value="False" />
             <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <ContentPresenter />
+                        <Border Background="Transparent">
+                            <ContentPresenter />
+                        </Border>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -82,11 +88,14 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate DataType="{x:Type screens:ShotChip}">
                                         <Button Style="{StaticResource StripButton}" Command="{Binding Command}" Margin="2,0">
-                                            <Border x:Name="Chip" CornerRadius="9" MinWidth="22" Padding="6,1" BorderThickness="1" BorderBrush="#D9A33A">
+                                            <Border x:Name="Chip" CornerRadius="9" MinWidth="22" Padding="6,1" BorderThickness="1" BorderBrush="#D9A33A" Background="Transparent">
                                                 <TextBlock x:Name="Number" Text="{Binding Text}" FontSize="12" HorizontalAlignment="Center" Foreground="#F7EBD4" />
                                             </Border>
                                         </Button>
                                         <DataTemplate.Triggers>
+                                            <Trigger SourceName="Chip" Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Chip" Property="Background" Value="#4A3A1C" />
+                                            </Trigger>
                                             <DataTrigger Binding="{Binding IsCurrent}" Value="True">
                                                 <Setter TargetName="Chip" Property="Background" Value="#D9A33A" />
                                                 <Setter TargetName="Number" Property="Foreground" Value="#1E1F22" />
@@ -613,12 +622,14 @@
 
         <!-- A part as pictures: its shots side by side, the key image in the result's colour, a divider after it. -->
         <DataTemplate x:Key="StripPictures" DataType="{x:Type screens:StripGroup}">
-            <Border x:Name="Part"
-                    Margin="0,0,5,0"
-                    Padding="2,2,6,0"
-                    CornerRadius="3"
+            <!-- The divider: a straight line after the part; the part's own rounded box marks it reviewed. -->
+            <Border Margin="0,0,5,0"
+                    Padding="0,0,4,0"
                     BorderThickness="0,0,1,0"
-                    BorderBrush="{StaticResource Surface.Border}"
+                    BorderBrush="{StaticResource Surface.Border}">
+            <Border x:Name="Part"
+                    Padding="2,2,2,0"
+                    CornerRadius="3"
                     ToolTip="{Binding ToolTip}">
                 <StackPanel>
                     <ItemsControl ItemsSource="{Binding Tiles}" Focusable="False" ItemsPanel="{StaticResource StripAcross}">
@@ -653,6 +664,7 @@
                         <Run Text="{Binding Label, Mode=OneWay}" Foreground="{StaticResource Text.Primary}" /><Run Text="  " /><Run Text="{Binding Time, Mode=OneWay}" /><Run Text="  " /><Run Text="{Binding Short, Mode=OneWay}" Foreground="#F8C4C4" />
                     </TextBlock>
                 </StackPanel>
+            </Border>
             </Border>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
