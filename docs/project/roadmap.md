@@ -1,6 +1,6 @@
 # Roadmap
 
-Where the product stands. **1.0.15** is the latest package (28 November
+Where the product stands. **1.0.16** is the latest package (5 December
 2026). What could come next, in a proposed
 order, is in **`backlog.md`** - this page is what is done, and the one
 thing that blocks shipping.
@@ -25,52 +25,10 @@ same time: backlog items L1-L6, all set out in `licences.md`.
 
 ---
 
-## New in 1.0.15
+## New in 1.0.16
 
-Studio, Edge and sirius-run 1.0.15, Builder 1.0.5, Sirius IV 1.0.6 (28
-November 2026).
-
-- **Several shots per part** (F26a, decisions 93 and 95): a station of
-  N pictures a part - Shots per Part, or the PLC's Last - its recipe run
-  on each, Collect nodes keeping them until the last judges the part
-  once; earlier shots answered "received", their pictures held until
-  the part is judged; Studio's Run Folder over sets.
-- **Trying several shots end to end** (decision 96): a new controller's
-  starter fits its station - for several shots a part, each rise of the
-  trigger the next shot, "shot taken" pulsed for each, the result with
-  the last; Inspect's **Judged**; shots without a Part ID counted into
-  sets in order; `tools/ShotSample` writes a sample project of six parts
-  under three lights.
-- **Sirius IV licence codes** (decision 97): a code for one PC's machine
-  ID, a trial of the days chosen or no end, checked offline against a
-  signature; without a good one only the licence window opens, and a
-  trial ending with the window open locks it. `tools/LicenceMaker` makes
-  them. Sirius IV only, for now.
-- **The earlier image viewer's annotation files** (decision 92), in
-  Sirius IV **1.0.4**, packed alone for internal test on 24 November:
-  a picture's `name.tiff.json` read - never written - where it has no
-  `.sann`: circles, turned rectangles and ellipses in their layers, a
-  defect's sizes, PASS or FAIL from its result and defect code.
-- **Result codes** (F33, decisions 99 and 100): a result list per station
-  in Builder - name, colour, PLC code, Pass, Fail or Not counted - the
-  code to the PLC, missed parts given a result, each result on the
-  screens and the Counter, pictures named and saved by it, Sirius IV's
-  Show box. The REVIEW cycle is the PLC's. Results are found by the
-  recipe's grade names, and Builder says where they do not meet.
-- **Ridge Filter** (decision 101): scratches by how the brightness
-  curves - thin lines in any direction stand out, dust and flat ground
-  drop away.
-- **The repository reorganised** (decision 94): Sirius Vision Desktop,
-  `src` in Core, Drivers, Shared and Apps, docs in four folders.
-
-1.0.14 (23 November) brought the part and its counts, user levels,
-cameras in the project, a controller on the line, Find Rectangle and
-ROIs, and saved pictures kept in check. 1.0.13 (18 November) brought
-several screens - pages and popups (decision 79). 1.0.12 (16 November)
-brought a file saved over running its node again (decision 78), saved
-pictures and Sirius IV, and controllers.
-
-## Since 1.0.15, not yet packed
+Studio, Edge and sirius-run 1.0.16, Builder 1.0.6, Sirius IV 1.0.7, also
+as an installer of its own (5 December 2026).
 
 - **Sirius IV opens a large folder visibly**: the last folder's pictures
   go at once, and a ring in the middle of the list says how far the new
@@ -96,16 +54,29 @@ pictures and Sirius IV, and controllers.
   station's recent parts, newest first - a part's shots side by side, its
   key image in its result's colour, or results only as coloured squares.
   Click one and the station's pictures, verdict and values show that part
-  under a "REVIEW - not live" banner, with a chip per shot and a Live
-  button, while the counts and the strip go on; back to live after 30 s,
-  or never. The station keeps its last 25 parts within 500 MB in memory,
-  whatever Image Saving says. Its pictures' size can be set, and a part's
+  under a plain banner with its ID, a button per shot and Live, while the
+  counts and the strip go on; back to live after 30 s, or never. A
+  picture of the whole set stays the part's whichever shot is chosen.
+  The station keeps its last 25 parts within 500 MB in memory, whatever
+  Image Saving says. Its pictures' size can be set, and a part's
   label is no longer cut off. Still to come: Keep and Open in Sirius IV,
   and clearing at a batch's start (with F34).
 - **Counts down a tall box.** The Counts widget and the film strip have a
   Direction: Automatic follows the box's shape, or Across, or Down. Counts
   down are a row a count - its name left, its number right - for a narrow
   panel beside the picture.
+- **A drawing tool edits what is under it**, in every image viewer: a
+  rectangle just drawn turns by its knob without going back to the
+  pointer; anywhere else draws another.
+
+1.0.15 (28 November) brought several shots per part (F26a), result codes
+beyond PASS and FAIL (F33), the Ridge Filter, Sirius IV's licence codes,
+and the repository reorganised. 1.0.14 (23 November) brought the part
+and its counts, user levels, cameras in the project, a controller on the line, Find Rectangle and
+ROIs, and saved pictures kept in check. 1.0.13 (18 November) brought
+several screens - pages and popups (decision 79). 1.0.12 (16 November)
+brought a file saved over running its node again (decision 78), saved
+pictures and Sirius IV, and controllers.
 
 ---
 

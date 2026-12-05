@@ -5,6 +5,91 @@ what is worth pointing a tester at.
 
 ---
 
+## 1.0.16 — 5 December 2026
+
+A **film strip** of a station's recent parts on the running screen, to
+look back at any of them; features and defects on **layers of their
+own**, for Sirius IV to switch; and Sirius IV keeping its panels and
+showing how far a large folder has got. Studio, Edge and sirius-run
+**1.0.16**, Builder **1.0.6**, Sirius IV **1.0.7**, also as an installer
+of its own (`SiriusIV-1.0.7-Setup.exe`). The custom node SDK stays
+**1.0.4**. Recipes and projects saved in 1.0.15 open unchanged; a screen
+with a film strip is saved in a newer format that 1.0.15 will not open.
+
+### What to try first
+
+> In Builder, Widgets ▸ **Film Strip** under a station's pictures; run
+> it in Edge and click a part in the strip
+
+The strip shows the station's last parts, newest first - a part's shots
+side by side, its key picture framed in its result's colour. Click one:
+the station's pictures, verdict and values show that part, with its ID
+on a banner over each picture, a button per shot (1 2 3) and **Live**
+with a countdown. The counts and the strip go on meanwhile; Live, or 30
+seconds without a touch, goes back to the latest. A picture made from
+the whole set - Collect Images' blend - stays the part's whichever shot
+is chosen. `tools/ShotSample` writes a project of three shots a part to
+try it on.
+
+> In Studio: Find Blobs → **Shape Style**, Layer "Scratches"; run a
+> folder with image saving, then open it in Sirius IV
+
+The scratches are a layer of their own in the picture's `.sann`, which
+Sirius IV's layers dropdown switches on and off. In Studio, the Image
+Viewer's properties list each wired set of shapes under **Annotations
+Shown**: tick it off to hide it - and leave it out of what is saved -
+or open its box to give it a layer, colour and line width.
+
+> In any image viewer: choose Rectangle, draw one, then drag its knob
+
+With a drawing tool still chosen, a press on an annotation edits it -
+its corners and knob, or its edge to move it - instead of drawing
+another on top. Anywhere else draws a new one.
+
+### New
+
+- **Film Strip widget** (F35, decision 107), for Builder's screens: a
+  station's recent parts, or results only as coloured squares (also
+  when the strip is small). Its settings: what it shows, the key
+  picture (the last shot or the first that went wrong), picture size
+  (0 fits the strip), what it does while a part is looked at (moves on,
+  the part kept past the end, or holds still with Live counting the
+  parts come in), and back to live after so many seconds, or never. The
+  station keeps its last 25 parts within 500 MB, set in Builder,
+  whatever Image Saving says, and only once a strip follows it.
+- **Direction** on the Counts and Film Strip widgets: Automatic by the
+  box's shape, Across or Down. Counts down are a row a count, for a
+  narrow panel beside the pictures.
+- **Layers** (decisions 104-106): Shape Style's **Layer**; a Python node
+  can give `layer=`. A set of shapes with no layer named is saved on one
+  named for the node feeding it - "Find Blobs 1". What a viewer has
+  ticked off is left out of the `.sann` from a folder run or a station,
+  and off the running screen.
+- **Sirius IV**: the layers in a dropdown, with All, switched in the
+  active viewer alone - marked by a dot on its tab and remembered; the
+  panels kept where they were put (View ▸ Reset Panel Layout puts them
+  back); a large folder empties the list at once and a ring in its
+  middle says how far reading it has got.
+
+### Changes
+
+- **Image viewers everywhere**: a drawing tool edits the annotation
+  under the cursor, as above; the cursor shows which a press will do.
+  Partway through a measurement a press still places its next point.
+
+### Known issues
+
+- The film strip cannot yet **keep** a part's pictures or open them in
+  Sirius IV, and the arrow keys do not yet step through shots and parts.
+- Builder's canvas shows a film strip as a box, not as it will look.
+- A strip of large pictures makes its small pictures as each part comes
+  in, on the screen's own time: on a fast line of big images, set a
+  smaller Picture size.
+- The installer and programs are not code-signed: Windows may warn on
+  first run.
+
+---
+
 ## 1.0.15 — 28 November 2026
 
 Parts of **several pictures**, judged once; results **beyond PASS and

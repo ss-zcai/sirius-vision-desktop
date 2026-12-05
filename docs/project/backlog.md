@@ -2,9 +2,16 @@
 
 What is left to do, in a proposed order, for review. `roadmap.md` says
 where the product stands; this says what could come next. Updated
-3 December 2026.
+5 December 2026.
 
-**Since the last update** (3 December):
+**Since the last update** (4-5 December):
+
+- **1.0.16 packed**: the film strip (F35) with counts down a tall box,
+  annotation layers, Sirius IV's panels kept and layers dropdown, and a
+  drawing tool that edits what is under it. Builder 1.0.6, Sirius IV
+  1.0.7 with its installer; the PLC kit packed again.
+
+**Before that** (3 December):
 
 - **Studio+ annotation layers** (decisions 104-106): Shape Style's
   Layer; the Image Viewer's properties tick, colour and layer each wire,
